@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>历史记录</title>
+  <link rel="stylesheet" href="/pages.css" />
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>历史记录</h1>
+        <p class="hint" id="hint">共 0 条</p>
+      </div>
+      <button class="btn" id="clear">清空</button>
+    </div>
+
+    <div class="toolbar-line">
+      <input class="field" id="q" placeholder="搜历史记录" autocomplete="off" />
+    </div>
+
+    <div id="list"></div>
+  </div>
+
+  <script src="/pages.js"></script>
+  <script>
+    const list = document.getElementById('list')
+    const hint = document.getElementById('hint')
+    let timer = null
+
+    function render(data) {
+      const items = data.items || []
+      hint.textContent = '共 ' + (data.total || 0) + ' 条' + (items.length !== data.total ? '（显示 ' + items.length + ' 条）' : '')
+      if (!items.length) {
+        list.innerHTML = '<div class="card"><div class="empty">还没逛过什么地方</div></div>'
+        return
+      }
+      let html = ''
+      let day = ''
+      let open = false
+      for (const it of items) {
+        const d = fmtDay(it.time)
+        if (d !== day) {
+          if (open) html += '</div></div>'
+          day = d
+          html += '<div class="day">' + esc(d) + '</div><div class="card">'
+          open = true
+        }
+        html +=
+          '<div class="item" data-url="' +
+          esc(it.url) +
+          '"><div class="ico"><img src="/icon/history" alt=""></div><div class="grow"><div class="name">' +
+          esc(it.title || it.url) +
+          '</div><div class="meta">' +
+          esc(it.url) +
+          '</div></div><div class="time">' +
+          fmtTime(it.time) +
+          '</div></div>'
+      }
+      if (open) html += '</div></div>'
+      list.innerHTML = html
+    }
+
+    async function load() {
+      const kw = document.getElementById('q').value.trim()
+      const data = await apiGet('history?limit=300' + (kw ? '&q=' + encodeURIComponent(kw) : ''))
+      render(data)
+    }
+
+    list.addEventListener('click', (e) => {
+      const row = e.target.closest('.item')
+      if (row && row.dataset.url) location.href = row.dataset.url
+    })
+
+    document.getElementById('q').addEventListener('input', () => {
+      clearTimeout(timer)
+      timer = setTimeout(load, 180)
+    })
+
+    document.getElementById('clear').addEventListener('click', async () => {
+      await apiPost('history/clear', {})
+      load()
+    })
+
+    ;(async () => {
+      try {
+        const theme = await apiGet('theme')
+        if (theme.copy && theme.copy.emptyHistory) document.getElementById('hint').dataset.t = theme.copy.emptyHistory
+      } catch (e) {}
+      load()
+    })()
+  </script>
+</body>
+</html>

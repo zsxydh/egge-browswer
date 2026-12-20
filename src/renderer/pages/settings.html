@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>设置</title>
+  <link rel="stylesheet" href="/pages.css" />
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>设置</h1>
+        <p class="hint">改完点保存，刷新一次就生效</p>
+      </div>
+      <button class="btn primary" id="save">保存</button>
+    </div>
+
+    <div class="section">
+      <h2>搜索与启动</h2>
+      <div class="card">
+        <div class="row">
+          <div class="grow">
+            <div class="name">搜索引擎</div>
+            <div class="meta">地址栏里输入非网址内容时用它搜</div>
+          </div>
+          <select class="field" id="engine">
+            <option value="baidu">百度</option>
+            <option value="bing">Bing</option>
+            <option value="google">Google</option>
+            <option value="sogou">搜狗</option>
+          </select>
+        </div>
+        <div class="row">
+          <div class="grow">
+            <div class="name">主页</div>
+            <div class="meta">点主页按钮、开新窗口时打开</div>
+          </div>
+          <input class="field" id="homepage" style="width: 240px" />
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>界面</h2>
+      <div class="card">
+        <div class="row">
+          <div class="grow">
+            <div class="name">显示书签栏</div>
+            <div class="meta">Ctrl+Shift+B 也可以切换</div>
+          </div>
+          <button class="switch" id="swBookmarks"></button>
+        </div>
+        <div class="row">
+          <div class="grow">
+            <div class="name">启用扩展</div>
+            <div class="meta">下次启动时加载 userData/extensions 里的扩展</div>
+          </div>
+          <button class="switch" id="swExtensions"></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>账户与同步</h2>
+      <div class="card">
+        <div class="row">
+          <div class="grow">
+            <div class="name" id="accName">未登录</div>
+            <div class="meta" id="accNote">本机账户：数据只存在这台电脑，云同步未开启</div>
+          </div>
+          <input class="field" id="accInput" placeholder="起个昵称" style="width: 150px" />
+          <button class="btn" id="accLogin">登录</button>
+          <button class="btn ghost" id="accLogout" hidden>退出</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>关于</h2>
+      <div class="card">
+        <div class="row">
+          <div class="grow">
+            <div class="name" id="verName">Eggy</div>
+            <div class="meta" id="verMeta"></div>
+          </div>
+          <button class="btn" id="openData">打开数据目录</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/pages.js"></script>
+  <script>
+    let settings = {}
+    let about = {}
+    let sync = {}
+
+    function bindSwitch(id, key) {
+      const node = document.getElementById(id)
+      node.classList.toggle('on', !!settings[key])
+      node.addEventListener('click', () => {
+        settings[key] = !settings[key]
+        node.classList.toggle('on', !!settings[key])
+      })
+    }
+
+    async function loadAccount() {
+      sync = await apiGet('sync/status')
+      const name = sync.user ? sync.user.name : ''
+      document.getElementById('accName').textContent = name || '未登录'
+      document.getElementById('accNote').textContent = sync.note || (sync.cloud ? '云同步' : '本机账户')
+      document.getElementById('accLogin').hidden = !!sync.user
+      document.getElementById('accLogout').hidden = !sync.user
+      document.getElementById('accInput').hidden = !!sync.user
+    }
+
+    ;(async () => {
+      settings = await apiGet('settings')
+      about = await apiGet('about')
+
+      document.getElementById('engine').value = settings.searchEngine || 'baidu'
+      document.getElementById('homepage').value = settings.homepage || 'eggy://newtab'
+      bindSwitch('swBookmarks', 'showBookmarksBar')
+      bindSwitch('swExtensions', 'enableExtensions')
+
+      document.getElementById('verName').textContent = about.name + ' ' + about.app
+      document.getElementById('verMeta').textContent =
+        'Electron ' + about.electron + ' · Chromium ' + about.chrome + ' · Node ' + about.node
+
+      await loadAccount()
+    })()
+
+    document.getElementById('save').addEventListener('click', async () => {
+      await apiPost('settings/set', {
+        searchEngine: document.getElementById('engine').value,
+        homepage: document.getElementById('homepage').value.trim() || 'eggy://newtab',
+        showBookmarksBar: !!settings.showBookmarksBar,
+        enableExtensions: !!settings.enableExtensions
+      })
+      const btn = document.getElementById('save')
+      btn.textContent = '已保存'
+      setTimeout(() => (btn.textContent = '保存'), 1200)
+    })
+
+    document.getElementById('accLogin').addEventListener('click', async () => {
+      const name = document.getElementById('accInput').value.trim()
+      if (!name) return
+      const res = await apiPost('sync/login', { name })
+      if (res && res.ok) await loadAccount()
+    })
+
+    document.getElementById('accLogout').addEventListener('click', async () => {
+      await apiPost('sync/logout', {})
+      await loadAccount()
+    })
+
+    document.getElementById('openData').addEventListener('click', () => {
+      apiPost('window/openFolder', { path: about.userData })
+    })
+  </script>
+</body>
+</html>

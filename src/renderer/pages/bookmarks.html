@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>书签</title>
+  <link rel="stylesheet" href="/pages.css" />
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>书签</h1>
+        <p class="hint" id="hint">共 0 个</p>
+      </div>
+      <button class="btn primary" id="add">打开新标签页</button>
+    </div>
+
+    <div id="list"></div>
+  </div>
+
+  <script src="/pages.js"></script>
+  <script>
+    const list = document.getElementById('list')
+
+    async function load() {
+      const items = (await apiGet('bookmarks')) || []
+      document.getElementById('hint').textContent = '共 ' + items.length + ' 个'
+      if (!items.length) {
+        list.innerHTML = '<div class="card"><div class="empty">书签还空着，按 Ctrl+D 收一个</div></div>'
+        return
+      }
+      let html = '<div class="card">'
+      for (const b of items) {
+        html +=
+          '<div class="item" data-url="' +
+          esc(b.url) +
+          '"><div class="ico"><img src="/icon/bookmark" alt=""></div><div class="grow"><div class="name">' +
+          esc(b.title || b.url) +
+          '</div><div class="meta">' +
+          esc(b.url) +
+          '</div></div><button class="btn ghost sm" data-del="' +
+          esc(b.id) +
+          '">删除</button></div>'
+      }
+      html += '</div>'
+      list.innerHTML = html
+    }
+
+    list.addEventListener('click', async (e) => {
+      const del = e.target.closest('[data-del]')
+      if (del) {
+        await apiPost('bookmarks/remove', { id: del.dataset.del })
+        load()
+        return
+      }
+      const row = e.target.closest('.item')
+      if (row && row.dataset.url) location.href = row.dataset.url
+    })
+
+    document.getElementById('add').addEventListener('click', () => {
+      location.href = 'eggy://newtab'
+    })
+
+    load()
+  </script>
+</body>
+</html>

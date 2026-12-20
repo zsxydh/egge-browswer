@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>打不开</title>
+  <link rel="stylesheet" href="/pages.css" />
+</head>
+<body class="error-page">
+  <div class="err">
+    <div class="face"></div>
+    <h1 id="title">这个页面蛋仔滚丢了</h1>
+    <p id="desc">检查一下网址，或者换个地方逛逛</p>
+    <p id="url"></p>
+    <p id="code"></p>
+    <div class="actions">
+      <button class="btn primary" id="retry">再滚一次</button>
+      <button class="btn" id="home">回蛋仔窝</button>
+    </div>
+  </div>
+
+  <script src="/pages.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search)
+    const target = params.get('url') || ''
+    const code = params.get('code') || ''
+    const desc = params.get('desc') || ''
+
+    document.getElementById('url').textContent = target
+    document.getElementById('code').textContent = code ? '错误码 ' + code + (desc ? ' · ' + desc : '') : desc
+
+    document.getElementById('retry').addEventListener('click', () => {
+      if (target) location.href = target
+      else location.reload()
+    })
+
+    document.getElementById('home').addEventListener('click', () => {
+      location.href = 'eggy://newtab'
+    })
+
+    ;(async () => {
+      try {
+        const theme = await apiGet('theme')
+        if (theme.copy) {
+          if (theme.copy.errorTitle) document.getElementById('title').textContent = theme.copy.errorTitle
+          if (theme.copy.errorDesc) document.getElementById('desc').textContent = theme.copy.errorDesc
+          if (theme.copy.errorRetry) document.getElementById('retry').textContent = theme.copy.errorRetry
+          if (theme.copy.errorHome) document.getElementById('home').textContent = theme.copy.errorHome
+        }
+      } catch (e) {}
+    })()
+  </script>
+</body>
+</html>

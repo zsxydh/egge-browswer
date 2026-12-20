@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>扩展程序</title>
+  <link rel="stylesheet" href="/pages.css" />
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>扩展程序</h1>
+        <p class="hint">只支持「已解压」的扩展目录，里面要有 manifest.json</p>
+      </div>
+      <button class="btn primary" id="install">加载扩展</button>
+    </div>
+
+    <div id="list"></div>
+
+    <div class="section" style="margin-top: 20px">
+      <h2>扩展目录</h2>
+      <div class="card">
+        <div class="row">
+          <div class="grow">
+            <div class="name" id="dir">-</div>
+            <div class="meta">把解压好的扩展文件夹放进这里，重启后自动加载</div>
+          </div>
+          <button class="btn" id="openDir">打开</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="hint" style="margin-top: 14px">
+      说明：MV2 扩展基本可用；MV3 部分可用。扩展的弹出面板（chrome.action popup）这一版还没做宿主窗口，扩展的注入脚本、拦截功能正常生效。
+    </p>
+  </div>
+
+  <script src="/pages.js"></script>
+  <script>
+    const list = document.getElementById('list')
+
+    async function load() {
+      const data = await apiGet('extensions')
+      const items = data.items || []
+      document.getElementById('dir').textContent = data.dir || '-'
+      if (!items.length) {
+        list.innerHTML = '<div class="card"><div class="empty">还没有装扩展</div></div>'
+        return
+      }
+      let html = '<div class="card">'
+      for (const e of items) {
+        html +=
+          '<div class="item"><div class="ico"><img src="/icon/extension" alt=""></div><div class="grow"><div class="name">' +
+          esc(e.name) +
+          '</div><div class="meta">v' +
+          esc(e.version) +
+          ' · ' +
+          esc(e.id) +
+          '</div></div><button class="btn ghost sm" data-del="' +
+          esc(e.id) +
+          '">卸载</button></div>'
+      }
+      html += '</div>'
+      list.innerHTML = html
+    }
+
+    list.addEventListener('click', async (e) => {
+      const del = e.target.closest('[data-del]')
+      if (del) {
+        await apiPost('extensions/remove', { id: del.dataset.del })
+        load()
+      }
+    })
+
+    document.getElementById('install').addEventListener('click', async () => {
+      const res = await apiPost('extensions/install', {})
+      if (res && res.ok) load()
+      else if (res && res.error) alert(res.error)
+    })
+
+    document.getElementById('openDir').addEventListener('click', () => {
+      apiPost('window/openFolder', { path: document.getElementById('dir').textContent })
+    })
+
+    load()
+  </script>
+</body>
+</html>

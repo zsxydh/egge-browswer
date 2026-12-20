@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>下载内容</title>
+  <link rel="stylesheet" href="/pages.css" />
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>下载内容</h1>
+        <p class="hint" id="hint">共 0 项</p>
+      </div>
+      <button class="btn" id="clear">清掉已完成</button>
+    </div>
+
+    <div id="list"></div>
+  </div>
+
+  <script src="/pages.js"></script>
+  <script>
+    const list = document.getElementById('list')
+
+    function label(state) {
+      if (state === 'completed') return '已完成'
+      if (state === 'cancelled') return '已取消'
+      if (state === 'interrupted') return '已中断'
+      return '下载中'
+    }
+
+    async function load() {
+      const items = (await apiGet('downloads')) || []
+      document.getElementById('hint').textContent = '共 ' + items.length + ' 项'
+      if (!items.length) {
+        list.innerHTML = '<div class="card"><div class="empty">还没有下载过东西</div></div>'
+        return
+      }
+      let html = '<div class="card">'
+      for (const d of items) {
+        const pct = d.total ? Math.min(100, Math.round((d.received / d.total) * 100)) : 0
+        html +=
+          '<div class="item" data-id="' +
+          esc(d.id) +
+          '"><div class="ico"><img src="/icon/download" alt=""></div><div class="grow"><div class="name">' +
+          esc(d.filename) +
+          '</div><div class="meta">' +
+          label(d.state) +
+          ' · ' +
+          fmtSize(d.received) +
+          (d.total ? ' / ' + fmtSize(d.total) : '') +
+          (d.savePath ? ' · ' + esc(d.savePath) : '') +
+          '</div>' +
+          (d.state === 'progressing' ? '<div class="bar"><i style="width:' + pct + '%"></i></div>' : '') +
+          '</div>' +
+          (d.state === 'completed'
+            ? '<button class="btn sm" data-open="' + esc(d.id) + '">打开</button><button class="btn ghost sm" data-show="' + esc(d.id) + '">定位</button>'
+            : '') +
+          '<button class="btn ghost sm" data-del="' + esc(d.id) + '">移除</button></div>'
+      }
+      html += '</div>'
+      list.innerHTML = html
+    }
+
+    list.addEventListener('click', async (e) => {
+      const open = e.target.closest('[data-open]')
+      const show = e.target.closest('[data-show]')
+      const del = e.target.closest('[data-del]')
+      if (open) await apiPost('downloads/open', { id: open.dataset.open })
+      else if (show) await apiPost('downloads/show', { id: show.dataset.show })
+      else if (del) {
+        await apiPost('downloads/remove', { id: del.dataset.del })
+        load()
+      }
+    })
+
+    document.getElementById('clear').addEventListener('click', async () => {
+      await apiPost('downloads/clear', {})
+      load()
+    })
+
+    load()
+    setInterval(load, 1000)
+  </script>
+</body>
+</html>

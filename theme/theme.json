@@ -1,0 +1,71 @@
+{
+  "name": "蛋仔奶油",
+  "icon": {
+    "prefer": "color"
+  },
+  "window": {
+    "radius": 16,
+    "inset": 8,
+    "transparent": true
+  },
+  "layout": {
+    "tabStrip": 40,
+    "toolbar": 46,
+    "bookmarks": 30
+  },
+  "color": {
+    "primary": "#FFE168",
+    "primaryDeep": "#F5C518",
+    "pink": "#FFB6C1",
+    "blue": "#8FD3F4",
+    "mint": "#A8E6CF",
+    "cream": "#FFFDF5",
+    "surface": "#FFFFFF",
+    "surfaceAlt": "#FFF8E1",
+    "line": "#F0E6D2",
+    "text": "#4A3F35",
+    "textDim": "#9A8F86",
+    "danger": "#FF7A7A"
+  },
+  "radius": {
+    "window": 16,
+    "tab": 12,
+    "control": 14,
+    "card": 18,
+    "pill": 999
+  },
+  "motion": {
+    "hover": 1.06,
+    "spring": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+    "fast": "140ms"
+  },
+  "search": {
+    "engine": "baidu",
+    "engines": {
+      "baidu": "https://www.baidu.com/s?wd=%s",
+      "bing": "https://www.bing.com/search?q=%s",
+      "google": "https://www.google.com/search?q=%s",
+      "sogou": "https://www.sogou.com/web?query=%s"
+    },
+    "homepage": "eggy://newtab"
+  },
+  "copy": {
+    "loading": [
+      "蛋仔正在滚过去…",
+      "正在搬运页面…",
+      "马上就好，别催我",
+      "蛋仔加把劲…"
+    ],
+    "loadDone": "到啦",
+    "newtabTitle": "今天想去哪儿逛逛？",
+    "searchPlaceholder": "搜点什么，或者输个网址",
+    "errorTitle": "这个页面蛋仔滚丢了",
+    "errorDesc": "检查一下网址，或者换个地方逛逛",
+    "errorRetry": "再滚一次",
+    "errorHome": "回蛋仔窝",
+    "downloadDone": "东西搬回来了",
+    "emptyHistory": "还没逛过什么地方",
+    "emptyBookmarks": "书签还空着，按 Ctrl+D 收一个",
+    "emptyDownloads": "还没有下载过东西"
+  }
+}

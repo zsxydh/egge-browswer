@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>新标签页</title>
+  <link rel="stylesheet" href="/pages.css" />
+</head>
+<body class="newtab">
+  <div class="nt">
+    <div class="egg-mascot">
+      <div class="egg-blush l"></div>
+      <div class="egg-blush r"></div>
+      <div class="egg-mouth"></div>
+    </div>
+    <h1 id="ntTitle">今天想去哪儿逛逛？</h1>
+
+    <div class="searchbox">
+      <img src="/icon/search" alt="" />
+      <input id="q" placeholder="搜点什么，或者输个网址" autocomplete="off" spellcheck="false" />
+    </div>
+
+    <div class="grid" id="grid"></div>
+    <div class="nt-foot" id="foot">Ctrl+T 开新页 · Ctrl+L 跳地址栏 · Ctrl+D 收书签</div>
+  </div>
+
+  <script src="/pages.js"></script>
+  <script>
+    const SHORTCUTS = [
+      { name: '百度', url: 'https://www.baidu.com' },
+      { name: '哔哩哔哩', url: 'https://www.bilibili.com' },
+      { name: '知乎', url: 'https://www.zhihu.com' },
+      { name: 'GitHub', url: 'https://github.com' },
+      { name: '网易云', url: 'https://music.163.com' },
+      { name: '淘宝', url: 'https://www.taobao.com' },
+      { name: '微博', url: 'https://weibo.com' },
+      { name: '豆瓣', url: 'https://www.douban.com' },
+      { name: 'Gitee', url: 'https://gitee.com' },
+      { name: 'Bing', url: 'https://cn.bing.com' },
+      { name: 'YouTube', url: 'https://www.youtube.com' },
+      { name: '维基', url: 'https://zh.wikipedia.org' }
+    ]
+
+    let engines = { baidu: 'https://www.baidu.com/s?wd=%s' }
+    let engine = 'baidu'
+
+    const q = document.getElementById('q')
+    const grid = document.getElementById('grid')
+
+    function looksLikeUrl(s) {
+      if (/^(eggy|https?):/i.test(s)) return true
+      if (/\s/.test(s)) return false
+      return /^[\w-]+(\.[\w-]+)+([/?#].*)?$/.test(s) || /^(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(s)
+    }
+
+    function resolve(input) {
+      const s = input.trim()
+      if (!s) return null
+      if (looksLikeUrl(s)) return /^[a-z]+:\/\//i.test(s) ? s : 'http://' + s
+      const tpl = engines[engine] || engines.baidu
+      return tpl.replace('%s', encodeURIComponent(s))
+    }
+
+    function go(input) {
+      const url = resolve(input)
+      if (url) location.href = url
+    }
+
+    q.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') go(q.value)
+      if (e.key === 'Escape') q.blur()
+    })
+
+    for (const item of SHORTCUTS) {
+      const tile = document.createElement('div')
+      tile.className = 'tile'
+      tile.innerHTML = '<div class="ico"></div><div class="lbl"></div>'
+      const ico = tile.querySelector('.ico')
+      ico.style.background = 'linear-gradient(160deg, ' + palette(item.name) + ' 0%, rgba(255,255,255,.35) 160%)'
+      ico.textContent = letterOf(item.name)
+      tile.querySelector('.lbl').textContent = item.name
+      tile.addEventListener('click', () => {
+        location.href = item.url
+      })
+      grid.appendChild(tile)
+    }
+
+    ;(async () => {
+      try {
+        const [theme, settings] = await Promise.all([apiGet('theme'), apiGet('settings')])
+        engines = (theme.search && theme.search.engines) || engines
+        engine = settings.searchEngine || (theme.search && theme.search.engine) || 'baidu'
+        if (theme.copy) {
+          if (theme.copy.newtabTitle) document.getElementById('ntTitle').textContent = theme.copy.newtabTitle
+          if (theme.copy.searchPlaceholder) q.placeholder = theme.copy.searchPlaceholder
+        }
+      } catch (err) {}
+      q.focus()
+    })()
+  </script>
+</body>
+</html>

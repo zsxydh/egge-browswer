@@ -1,0 +1,32 @@
+appId: com.eggy.browser
+productName: Eggy
+copyright: Copyright © 2026 Eggy
+directories:
+  output: dist
+  buildResources: build
+files:
+  - src/**/*
+  - theme/**/*
+  - assets/**/*
+  - package.json
+asar: true
+compression: maximum
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: zip
+      arch:
+        - x64
+  artifactName: ${productName}-${version}-${arch}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Eggy
+  deleteAppDataOnUninstall: false
+publish: null
