@@ -1,9 +1,11 @@
-const { app, shell } = require('electron')
+const { app, shell, clipboard } = require('electron')
 const settings = require('./store/settings')
 const history = require('./store/history')
 const bookmarks = require('./store/bookmarks')
 const downloads = require('./store/downloads')
 const extensions = require('./extensions')
+const privacy = require('./privacy')
+const vault = require('./vault')
 const { getSession } = require('./session')
 const { getProvider } = require('./sync')
 
@@ -50,12 +52,17 @@ async function handle(route, url, request) {
     }
 
     case 'history/remove': {
-      return json({ ok: true })
+      const n = history.removeItem ? history.removeItem(body.id) : 0
+      return json({ ok: true, removed: n })
     }
 
     case 'history/clear': {
       history.clear()
       return json({ ok: true })
+    }
+
+    case 'history/sites': {
+      return json({ items: history.sites ? history.sites(Number(q.get('limit')) || 40) : [] })
     }
 
     case 'bookmarks':
@@ -143,8 +150,140 @@ async function handle(route, url, request) {
         chrome: process.versions.chrome,
         node: process.versions.node,
         platform: process.platform,
-        userData: app.getPath('userData')
+        userData: app.getPath('userData'),
+        repo: 'https://github.com/zsxydh/egge-browswer'
       })
+
+    case 'vault/status':
+      return json(vault.status())
+
+    case 'vault/create': {
+      const res = vault.create(body.master)
+      return json(res)
+    }
+
+    case 'vault/unlock': {
+      const res = vault.unlock(body.master)
+      return json(res)
+    }
+
+    case 'vault/lock':
+      return json(vault.lock())
+
+    case 'vault/list': {
+      try {
+        return json({ ok: true, items: vault.list() })
+      } catch (e) {
+        return json({ ok: false, error: e.message, items: [] })
+      }
+    }
+
+    case 'vault/save': {
+      try {
+        return json(vault.save(body))
+      } catch (e) {
+        return json({ ok: false, error: e.message })
+      }
+    }
+
+    case 'vault/remove': {
+      try {
+        return json(vault.remove(body.id))
+      } catch (e) {
+        return json({ ok: false, error: e.message })
+      }
+    }
+
+    case 'vault/reveal': {
+      try {
+        const res = vault.reveal(body.id)
+        if (res.ok && body.copy) clipboard.writeText(res.pass)
+        return json(res)
+      } catch (e) {
+        return json({ ok: false, error: e.message })
+      }
+    }
+
+    case 'vault/master': {
+      try {
+        return json(vault.changeMaster(body.old, body.next))
+      } catch (e) {
+        return json({ ok: false, error: e.message })
+      }
+    }
+
+    case 'privacy/stats':
+      return json(await privacy.stats(getSession()))
+
+    case 'privacy/clear': {
+      const res = await privacy.clear(getSession(), body.kinds)
+      scheduleState()
+      return json(res)
+    }
+
+    case 'privacy/permissions':
+      return json({
+        allowed: Array.from(require('./session').ALLOWED_PERMISSIONS),
+        log: require('./session').permissionLog(),
+        rules: settings.getSetting('permissionRules') || {}
+      })
+
+    case 'privacy/rule': {
+      const rules = require('./session').setRule(body.origin, body.permission, body.allowed)
+      return json({ ok: true, rules })
+    }
+
+    case 'privacy/rulesClear': {
+      require('./session').clearPermissions()
+      return json({ ok: true })
+    }
+
+    case 'theme/set': {
+      const theme = settings.setUserTheme(body || {})
+      scheduleState()
+      return json(theme)
+    }
+
+    case 'theme/reset': {
+      const theme = settings.setUserTheme(null)
+      scheduleState()
+      return json(theme)
+    }
+
+    case 'engines/set': {
+      settings.setSettings({ searchEngines: body.engines || {} })
+      scheduleState()
+      return json(settings.getSettings())
+    }
+
+    case 'shortcuts':
+      return json({ items: require('./shortcuts').list() })
+
+    case 'extensions/toolbar':
+      return json({ items: extensions.toolbar(getSession()) })
+
+    case 'extensions/popup': {
+      const res = extensions.openPopup(body.id, body.anchor)
+      return json(res)
+    }
+
+    case 'window/newIncognito': {
+      const w = require('./window')
+      w.createIncognitoWindow(body.url)
+      return json({ ok: true })
+    }
+
+    case 'window/minimize':
+    case 'window/maximize':
+    case 'window/close': {
+      const w = require('./window')
+      const rec = w.current()
+      if (!rec) return json({ ok: false, error: 'no window' })
+      if (route === 'window/minimize') w.minimize(rec)
+      else if (route === 'window/maximize') w.toggleMaximize(rec)
+      else w.closeWindow(rec)
+      return json({ ok: true })
+    }
 
     case 'tabs/open': {
       const tabs = getTabs()

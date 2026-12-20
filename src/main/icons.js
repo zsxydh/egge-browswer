@@ -57,6 +57,9 @@ const ALIASES = {
   cut: ['剪切', '剪刀'],
   fan: ['风扇', '性能', '加速'],
   screen: ['屏幕', '清理缓存'],
+  palette: ['调色板', '主题', '外观'],
+  keyboard: ['键盘', '快捷键'],
+  info: ['信息', '关于'],
   'copy-alt': ['复制2']
 }
 
@@ -161,7 +164,10 @@ const PATHS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
   eye: '<path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
-  egg: '<path d="M12 3.5c3.4 0 6.2 4.7 6.2 9.1a6.2 6.2 0 0 1-12.4 0C5.8 8.2 8.6 3.5 12 3.5z"/>'
+  egg: '<path d="M12 3.5c3.4 0 6.2 4.7 6.2 9.1a6.2 6.2 0 0 1-12.4 0C5.8 8.2 8.6 3.5 12 3.5z"/>',
+  palette: '<path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.6 0 2.2-.9 2.2-1.9 0-1.1-.8-1.6-.8-2.4 0-.8.7-1.4 1.6-1.4h1.6A3.9 3.9 0 0 0 20.5 11c0-4.2-3.8-7.5-8.5-7.5z"/><circle cx="8" cy="10" r="1.3" fill="#4A3F35" stroke="none"/><circle cx="12" cy="7.6" r="1.3" fill="#4A3F35" stroke="none"/><circle cx="16" cy="10" r="1.3" fill="#4A3F35" stroke="none"/>',
+  keyboard: '<rect x="2.8" y="6.5" width="18.4" height="11" rx="2.6"/><path d="M6.5 10h.01M9.5 10h.01M12.5 10h.01M15.5 10h.01M18 10h.01M6.5 13h.01M18 13h.01"/><path d="M9 15h6"/>',
+  info: '<circle cx="12" cy="12" r="8.2"/><path d="M12 10.6v6"/><circle cx="12" cy="7.6" r="1.1" fill="#4A3F35" stroke="none"/>'
 }
 
 function fallbackSvg(name) {

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>快捷键</title>
+  <link rel="stylesheet" href="/pages.css" />
+</head>
+<body>
+  <div class="wrap">
+    <div class="crumb"><a href="/settings.html">← 设置</a><span>快捷键</span></div>
+
+    <div class="head">
+      <div>
+        <h1>快捷键</h1>
+        <p class="hint">目前是固定的，改键位要改 src/main/shortcuts.js</p>
+      </div>
+    </div>
+
+    <div id="host"></div>
+  </div>
+
+  <script src="/pages.js"></script>
+  <script>
+    function kbd(keys) {
+      // 一个格子里可能写了两个备选键位，用 / 隔开，分别渲染
+      return String(keys || '')
+        .split(/\s+\/\s+/)
+        .map(function (alt) {
+          return alt
+            .split('+')
+            .map(function (k) {
+              return '<span class="kbd">' + esc(k.trim()) + '</span>'
+            })
+            .join('<span style="opacity:.4"> + </span>')
+        })
+        .join('<span style="opacity:.4"> / </span>')
+    }
+
+    ;(async () => {
+      const res = await apiGet('shortcuts')
+      const items = res.items || []
+      const host = document.getElementById('host')
+      if (!items.length) {
+        host.innerHTML = '<div class="card"><div class="empty">没有读到快捷键表</div></div>'
+        return
+      }
+      for (const group of items) {
+        const sec = document.createElement('div')
+        sec.className = 'section'
+        const rows = (group.items || [])
+          .map(function (it) {
+            return '<div class="row"><span class="grow">' + esc(it[1]) + '</span>' + kbd(it[0]) + '</div>'
+          })
+          .join('')
+        sec.innerHTML = '<h2>' + esc(group.group) + '</h2><div class="card">' + rows + '</div>'
+        host.appendChild(sec)
+      }
+    })()
+  </script>
+</body>
+</html>

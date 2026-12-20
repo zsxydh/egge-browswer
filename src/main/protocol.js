@@ -1,4 +1,4 @@
-const { protocol, app } = require('electron')
+const { protocol, app, session } = require('electron')
 const fs = require('fs')
 const path = require('path')
 const icons = require('./icons')
@@ -82,6 +82,15 @@ function makeHandler(api) {
     try {
       if (p.startsWith('/api/')) return await api(p.slice(5), url, request)
 
+      if (p.startsWith('/exticon/')) {
+        const id = p.slice(9).replace(/[^a-z0-9]/gi, '')
+        const file = require('./extensions').iconFile(id)
+        if (file) return fileResponse(file)
+        return new Response(icons.fallbackSvg('extension'), {
+          headers: { 'content-type': 'image/svg+xml', 'cache-control': 'no-store' }
+        })
+      }
+
       if (p.startsWith('/icon/')) {
         let rest = p.slice(6).toLowerCase()
         // /icon/plain/xxx：强制用内置矢量线稿（小尺寸位置用，别把 3D 圆片缩成一个色点）
@@ -134,14 +143,15 @@ function makeHandler(api) {
 function registerProtocol(api) {
   const handler = makeHandler(api)
   // 协议处理器是按 session 注册的：默认 session 给外壳用，
-  // 独立的 persist 分区给标签页用，两边都必须注册，否则标签页加载不了 eggy://
+  // 独立的 persist 分区给标签页用，无痕分区也要一份，否则标签页加载不了 eggy://
   protocol.handle('eggy', handler)
-  try {
-    const { getSession } = require('./session')
-    const ses = getSession()
-    if (ses && ses.protocol) ses.protocol.handle('eggy', handler)
-  } catch (e) {
-    console.error('[protocol] partition register failed', e.message)
+  for (const partition of ['persist:eggy', 'incognito-eggy']) {
+    try {
+      const ses = session.fromPartition(partition)
+      if (ses && ses.protocol) ses.protocol.handle('eggy', handler)
+    } catch (e) {
+      console.error('[protocol] partition register failed', partition, e.message)
+    }
   }
 }
 

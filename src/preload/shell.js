@@ -27,6 +27,7 @@ ipcRenderer.on('ui:command', (event, cmd) => {
 contextBridge.exposeInMainWorld('eggy', {
   action: (name, payload) => ipcRenderer.invoke('ui:action', name, payload || {}),
   chromeHeight: (h) => ipcRenderer.send('ui:chrome-height', h),
+  ready: () => ipcRenderer.send('ui:ready'),
   onState: (fn) => {
     listeners.add(fn)
     return () => listeners.delete(fn)

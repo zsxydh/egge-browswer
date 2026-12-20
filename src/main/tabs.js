@@ -42,8 +42,10 @@ function toUrl(input) {
 }
 
 class TabManager {
-  constructor(win) {
+  constructor(win, opts = {}) {
     this.win = win
+    this.partition = opts.partition || PERSIST
+    this.recordHistory = opts.recordHistory !== false
     this.tabs = []
     this.activeId = null
     this.bounds = { x: 8, y: 116, width: 1000, height: 700 }
@@ -66,7 +68,7 @@ class TabManager {
     const url = opts.url || 'eggy://newtab'
     const view = new WebContentsView({
       webPreferences: {
-        partition: PERSIST,
+        partition: this.partition,
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: true,
@@ -231,7 +233,7 @@ class TabManager {
 
     wc.on('page-title-updated', (e, title) => {
       tab.title = title || displayUrl(tab.url)
-      history.updateTitle(tab.url, tab.title)
+      if (this.recordHistory) history.updateTitle(tab.url, tab.title)
       this.changed()
     })
 
@@ -261,7 +263,7 @@ class TabManager {
       }
       tab.isInternal = url.startsWith('eggy://')
       this.updateNav(tab)
-      if (/^https?:/i.test(url)) history.add(url, tab.title)
+      if (this.recordHistory && /^https?:/i.test(url)) history.add(url, tab.title)
       this.changed()
     })
 
@@ -269,7 +271,7 @@ class TabManager {
       if (!isMainFrame) return
       tab.url = url
       tab.display = displayUrl(url)
-      if (/^https?:/i.test(url)) history.add(url, tab.title)
+      if (this.recordHistory && /^https?:/i.test(url)) history.add(url, tab.title)
       this.updateNav(tab)
       this.changed()
     })

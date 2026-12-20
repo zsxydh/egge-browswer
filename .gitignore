@@ -7,9 +7,11 @@ icons/
 run-out.log
 run-err.log
 debug-shot*.png
+debug-page*.png
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
 debug-crop*.png
 tools/montage/
+预览-*.png

@@ -106,13 +106,23 @@ function showAppMenu(win, x, y) {
       accelerator: 'CmdOrCtrl+T',
       click: () => tabs && tabs.create({})
     },
+    {
+      label: '新建无痕窗口',
+      accelerator: 'CmdOrCtrl+Shift+N',
+      click: () => getWindowModule().createIncognitoWindow()
+    },
     { type: 'separator' },
     { label: '历史记录', click: () => openInternal('history') },
     { label: '书签', click: () => openInternal('bookmarks') },
     { label: '下载内容', click: () => openInternal('downloads') },
     { label: '扩展程序', click: () => openInternal('extensions') },
     { type: 'separator' },
+    { label: '密码与自动填充', click: () => openInternal('passwords') },
+    { label: '清除浏览数据…', click: () => openInternal('privacy') },
+    { type: 'separator' },
     { label: '设置', click: () => openInternal('settings') },
+    { label: '主题与外观', click: () => openInternal('theme') },
+    { label: '快捷键', click: () => openInternal('shortcuts') },
     {
       label: '开发者工具',
       accelerator: 'F12',
@@ -130,15 +140,7 @@ function showAppMenu(win, x, y) {
     { type: 'separator' },
     {
       label: '关于 Eggy',
-      click: () => {
-        dialog.showMessageBox(win, {
-          type: 'info',
-          title: '关于 Eggy',
-          message: 'Eggy 浏览器',
-          detail: `版本 ${app.getVersion()}\nElectron ${process.versions.electron}\nChromium ${process.versions.chrome}\nNode ${process.versions.node}`,
-          buttons: ['好']
-        })
-      }
+      click: () => openInternal('about')
     },
     { label: '退出', role: 'quit' }
   ]

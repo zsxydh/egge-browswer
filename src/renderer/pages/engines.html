@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>搜索引擎</title>
+  <link rel="stylesheet" href="/pages.css" />
+</head>
+<body>
+  <div class="wrap">
+    <div class="crumb"><a href="/settings.html">← 设置</a><span>搜索引擎</span></div>
+
+    <div class="head">
+      <div>
+        <h1>搜索引擎</h1>
+        <p class="hint">地址栏里输入的不是网址时，用默认引擎去搜</p>
+      </div>
+      <button class="btn primary" id="save">保存</button>
+    </div>
+
+    <div class="section">
+      <h2>默认引擎</h2>
+      <div class="card">
+        <div class="row">
+          <div class="grow">
+            <div class="name">地址栏搜索使用</div>
+            <div class="meta">也可以点下面列表里的「设为默认」</div>
+          </div>
+          <select class="field" id="default"></select>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>引擎列表 <span class="tag" id="cnt"></span></h2>
+      <div class="card" id="list"></div>
+      <div class="note" style="margin-top: 12px">
+        模板里的 <b>%s</b> 会被替换成搜索词。比如 <code>https://www.bing.com/search?q=%s</code>。
+        支持 <code>{query}</code> 写法但推荐用 %s。
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>添加引擎</h2>
+      <div class="card">
+        <div class="formgrid">
+          <label>标识</label><input class="field" id="nId" placeholder="英文小写，例如 duckduckgo" />
+          <label>名称</label><input class="field" id="nName" placeholder="显示名，例如 DuckDuckGo" />
+          <label>搜索地址</label><input class="field" id="nTpl" placeholder="https://duckduckgo.com/?q=%s" />
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="add">添加</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/pages.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id)
+    const CN = { baidu: '百度', bing: 'Bing', google: 'Google', sogou: '搜狗' }
+    let engines = {}
+    let removed = []
+    let current = 'baidu'
+
+    function nameOf(id) {
+      return CN[id] || id
+    }
+
+    function render() {
+      const ids = Object.keys(engines)
+      $('cnt').textContent = ids.length + ' 个'
+      const box = $('list')
+      if (!ids.length) {
+        box.innerHTML = '<div class="empty">一个引擎都没有，地址栏只能开网址</div>'
+        return
+      }
+      box.innerHTML = ''
+      for (const id of ids) {
+        const row = document.createElement('div')
+        row.className = 'item'
+        row.innerHTML =
+          '<div class="ico">' + esc(letterOf(id)) + '</div>' +
+          '<div class="grow"><div class="name">' + esc(nameOf(id)) + (id === current ? ' <span class="tag ok">默认</span>' : '') + '</div>' +
+          '<div class="meta">' + esc(engines[id]) + '</div></div>' +
+          '<button class="btn sm" data-act="def">设为默认</button>' +
+          '<button class="btn sm" data-act="edit">改地址</button>' +
+          '<button class="btn sm" data-act="del">删除</button>'
+        row.querySelector('[data-act="def"]').addEventListener('click', () => {
+          current = id
+          render()
+        })
+        row.querySelector('[data-act="edit"]').addEventListener('click', () => {
+          const next = prompt(nameOf(id) + ' 的搜索地址', engines[id])
+          if (!next) return
+          engines[id] = next.trim()
+          render()
+        })
+        row.querySelector('[data-act="del"]').addEventListener('click', () => {
+          if (Object.keys(engines).length <= 1) return alert('至少留一个引擎')
+          delete engines[id]
+          removed.push(id)
+          if (current === id) current = Object.keys(engines)[0]
+          render()
+        })
+        box.appendChild(row)
+      }
+      const sel = $('default')
+      sel.innerHTML = ids.map((id) => '<option value="' + esc(id) + '">' + esc(nameOf(id)) + '</option>').join('')
+      sel.value = current
+    }
+
+    ;(async () => {
+      const [theme, st] = await Promise.all([apiGet('theme'), apiGet('settings')])
+      engines = { ...((theme.search && theme.search.engines) || {}) }
+      current = st.searchEngine || (theme.search && theme.search.engine) || 'baidu'
+      if (!engines[current]) current = Object.keys(engines)[0] || 'baidu'
+      render()
+    })()
+
+    $('default').addEventListener('change', () => {
+      current = $('default').value
+      render()
+    })
+
+    $('add').addEventListener('click', () => {
+      const id = $('nId').value.trim().replace(/[^a-z0-9_-]/gi, '').toLowerCase()
+      const tpl = $('nTpl').value.trim()
+      if (!id || !tpl) return alert('标识和地址都要填')
+      if (engines[id]) return alert('这个标识已经存在了')
+      engines[id] = tpl
+      CN[id] = $('nName').value.trim() || id
+      $('nId').value = ''
+      $('nName').value = ''
+      $('nTpl').value = ''
+      render()
+    })
+
+    $('save').addEventListener('click', async () => {
+      // 删掉的引擎写 null，settings 合并时会被覆盖成 null，这里直接给空模板兜底
+      for (const id of removed) engines[id] = ''
+      const clean = {}
+      for (const k in engines) if (engines[k]) clean[k] = engines[k]
+      await apiPost('engines/set', { engines: clean })
+      await apiPost('settings/set', { searchEngine: current })
+      const b = $('save')
+      b.textContent = '已保存'
+      setTimeout(() => (b.textContent = '保存'), 1200)
+    })
+  </script>
+</body>
+</html>

@@ -554,3 +554,271 @@ body.error-page {
   height: 100%;
   background: linear-gradient(90deg, var(--primary), var(--primaryDeep));
 }
+
+/* ---------- 二级页面 ---------- */
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--textDim);
+  margin-bottom: 12px;
+}
+
+.crumb a {
+  color: var(--textDim);
+  padding: 3px 9px;
+  border-radius: var(--pill);
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid var(--line);
+  transition: color 120ms ease, border-color 120ms ease;
+}
+
+.crumb a:hover {
+  color: var(--text);
+  border-color: var(--primaryDeep);
+}
+
+.nav-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.ncard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: var(--r-card);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  cursor: pointer;
+  transition: transform 160ms var(--spring), box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.ncard:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary);
+  box-shadow: 0 8px 18px rgba(74, 63, 53, 0.08);
+}
+
+.ncard .nico {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 12px;
+  background: var(--surfaceAlt);
+  display: grid;
+  place-items: center;
+}
+
+.ncard .nico img {
+  width: 22px;
+  height: 22px;
+}
+
+.ncard .ntxt {
+  flex: 1;
+  min-width: 0;
+}
+
+.ncard .ntxt b {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ncard .ntxt span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--textDim);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: var(--surfaceAlt);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  font-size: 11.5px;
+  font-family: 'Consolas', monospace;
+  color: var(--text);
+}
+
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--pill);
+  font-size: 11px;
+  background: var(--surfaceAlt);
+  color: var(--textDim);
+  border: 1px solid var(--line);
+}
+
+.tag.ok {
+  background: rgba(168, 230, 207, 0.35);
+  color: #2f7a5f;
+  border-color: rgba(168, 230, 207, 0.8);
+}
+
+.tag.no {
+  background: rgba(255, 182, 193, 0.3);
+  color: #a8455a;
+  border-color: rgba(255, 182, 193, 0.7);
+}
+
+.swatches {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 2px 8px rgba(74, 63, 53, 0.16);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 140ms var(--spring);
+}
+
+.swatch:hover {
+  transform: scale(1.1);
+}
+
+.swatch.on {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+input[type='range'] {
+  width: 150px;
+  accent-color: var(--primaryDeep);
+}
+
+.lockpad {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 22px 18px;
+}
+
+.lockpad .big {
+  font-size: 34px;
+  line-height: 1;
+}
+
+.lockpad .grow {
+  flex: 1;
+}
+
+.pwlist .item {
+  cursor: default;
+}
+
+.pwmask {
+  font-family: 'Consolas', monospace;
+  letter-spacing: 2px;
+  color: var(--textDim);
+}
+
+.checkrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.checkrow:last-child {
+  border-bottom: 0;
+}
+
+.checkrow input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--primaryDeep);
+}
+
+.checkrow .grow {
+  flex: 1;
+}
+
+.note {
+  padding: 10px 14px;
+  border-radius: var(--r-control);
+  background: rgba(255, 225, 104, 0.22);
+  border: 1px solid rgba(245, 197, 24, 0.35);
+  color: #7a6320;
+  font-size: 12px;
+  line-height: 1.6;
+  margin-bottom: 14px;
+}
+
+.note.danger {
+  background: rgba(255, 182, 193, 0.22);
+  border-color: rgba(255, 122, 122, 0.4);
+  color: #a8455a;
+}
+
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 14px 16px;
+}
+
+.stat b {
+  display: block;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+
+.stat span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--textDim);
+  margin-top: 3px;
+}
+
+.formgrid {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 10px 12px;
+  align-items: center;
+  padding: 16px;
+}
+
+.formgrid label {
+  font-size: 12.5px;
+  color: var(--textDim);
+  text-align: right;
+}
+
+.formgrid .field {
+  width: 100%;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  padding: 0 16px 16px;
+  justify-content: flex-end;
+}

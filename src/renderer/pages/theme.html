@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>主题与外观</title>
+  <link rel="stylesheet" href="/pages.css" />
+</head>
+<body>
+  <div class="wrap">
+    <div class="crumb"><a href="/settings.html">← 设置</a><span>主题与外观</span></div>
+
+    <div class="head">
+      <div>
+        <h1>主题与外观</h1>
+        <p class="hint">改完立刻生效，外壳和内部页面一起变</p>
+      </div>
+      <div style="display: flex; gap: 8px">
+        <button class="btn" id="reset">恢复默认</button>
+        <button class="btn primary" id="save">保存</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>主色</h2>
+      <div class="card">
+        <div class="row">
+          <div class="grow">
+            <div class="name">奶油黄</div>
+            <div class="meta">蛋仔的主色，标签下划线、加载条、按钮都用它</div>
+          </div>
+          <div class="swatches" id="swatches"></div>
+        </div>
+        <div class="row">
+          <div class="grow">
+            <div class="name">精确取色</div>
+            <div class="meta">想要别的颜色就自己调</div>
+          </div>
+          <input type="color" id="primary" class="field" style="width: 54px; padding: 3px" />
+          <input type="color" id="pink" class="field" style="width: 54px; padding: 3px" />
+          <input type="color" id="blue" class="field" style="width: 54px; padding: 3px" />
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>形状</h2>
+      <div class="card">
+        <div class="row">
+          <div class="grow">
+            <div class="name">窗口圆角</div>
+            <div class="meta" id="rWinMeta">16px</div>
+          </div>
+          <input type="range" id="rWin" min="0" max="28" step="1" />
+        </div>
+        <div class="row">
+          <div class="grow">
+            <div class="name">内容区留边</div>
+            <div class="meta" id="rInsetMeta">8px</div>
+          </div>
+          <input type="range" id="rInset" min="0" max="16" step="1" />
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>图标与动效</h2>
+      <div class="card">
+        <div class="row">
+          <div class="grow">
+            <div class="name">图标风格</div>
+            <div class="meta">彩色用 1- 那套，无色用 0- 那套</div>
+          </div>
+          <select class="field" id="icon">
+            <option value="color">彩色</option>
+            <option value="mono">无色</option>
+          </select>
+        </div>
+        <div class="row">
+          <div class="grow">
+            <div class="name">蛋仔动效</div>
+            <div class="meta">标签加载呼吸、蛋仔弹跳、按钮回弹</div>
+          </div>
+          <button class="switch" id="swMotion"></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>预览</h2>
+      <div class="card" id="preview" style="padding: 18px">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <div style="width: 40px; height: 40px; border-radius: 14px; background: var(--primary); box-shadow: 0 6px 14px rgba(74,63,53,.16)"></div>
+          <div style="flex: 1">
+            <div class="name">这就是主色的样子</div>
+            <div class="bar" style="width: 100%"><i style="width: 62%"></i></div>
+          </div>
+          <span class="tag ok">正常</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/pages.js"></script>
+  <script>
+    const PRESETS = ['#FFE168', '#FFB6C1', '#8FD3F4', '#A8E6CF', '#C4A2F5', '#F7A072', '#FFD6A5', '#B5EAD7']
+    let theme = null
+    let draft = null
+    let motionOn = true
+
+    const $ = (id) => document.getElementById(id)
+
+    function sync() {
+      document.documentElement.style.setProperty('--primary', draft.color.primary)
+      document.documentElement.style.setProperty('--pink', draft.color.pink)
+      document.documentElement.style.setProperty('--blue', draft.color.blue)
+      document.documentElement.style.setProperty('--r-card', draft.radius.card + 'px')
+      $('rWinMeta').textContent = draft.radius.window + 'px'
+      $('rInsetMeta').textContent = draft.window.inset + 'px'
+      $('icon').value = draft.icon.prefer === 'color' ? 'color' : 'mono'
+      $('swMotion').classList.toggle('on', motionOn)
+      document.querySelectorAll('.swatch').forEach((b) => {
+        b.classList.toggle('on', b.dataset.c.toLowerCase() === draft.color.primary.toLowerCase())
+      })
+    }
+
+    ;(async () => {
+      theme = await apiGet('theme')
+      draft = {
+        color: { ...(theme.color || {}) },
+        radius: { ...(theme.radius || {}) },
+        window: { ...(theme.window || {}) },
+        icon: { ...(theme.icon || {}) },
+        motion: { ...(theme.motion || {}) }
+      }
+      motionOn = theme.motion && theme.motion.enabled !== false
+      $('primary').value = draft.color.primary || '#ffe168'
+      $('pink').value = draft.color.pink || '#ffb6c1'
+      $('blue').value = draft.color.blue || '#8fd3f4'
+      $('rWin').value = draft.radius.window || 16
+      $('rInset').value = draft.window.inset === undefined ? 8 : draft.window.inset
+      $('rWin').addEventListener('input', () => {
+        draft.radius.window = Number($('rWin').value)
+        draft.radius.card = Math.max(10, draft.radius.window + 2)
+        sync()
+      })
+      $('rInset').addEventListener('input', () => {
+        draft.window.inset = Number($('rInset').value)
+        sync()
+      })
+      $('primary').addEventListener('input', () => {
+        draft.color.primary = $('primary').value
+        draft.color.primaryDeep = shade($('primary').value, -0.18)
+        sync()
+      })
+      $('pink').addEventListener('input', () => {
+        draft.color.pink = $('pink').value
+        sync()
+      })
+      $('blue').addEventListener('input', () => {
+        draft.color.blue = $('blue').value
+        sync()
+      })
+      $('swMotion').addEventListener('click', () => {
+        motionOn = !motionOn
+        sync()
+      })
+
+      const box = $('swatches')
+      for (const c of PRESETS) {
+        const b = document.createElement('button')
+        b.className = 'swatch'
+        b.dataset.c = c
+        b.style.background = c
+        b.title = c
+        b.addEventListener('click', () => {
+          draft.color.primary = c
+          draft.color.primaryDeep = shade(c, -0.18)
+          $('primary').value = c
+          sync()
+        })
+        box.appendChild(b)
+      }
+      sync()
+    })()
+
+    function shade(hex, amt) {
+      const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex)
+      if (!m) return hex
+      const rgb = [1, 2, 3].map((i) => {
+        let v = parseInt(m[i], 16) / 255
+        v = amt < 0 ? v * (1 + amt) : v + (1 - v) * amt
+        return Math.max(0, Math.min(255, Math.round(v * 255)))
+      })
+      return '#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join('')
+    }
+
+    $('save').addEventListener('click', async () => {
+      await apiPost('theme/set', {
+        color: { primary: draft.color.primary, primaryDeep: draft.color.primaryDeep, pink: draft.color.pink, blue: draft.color.blue },
+        radius: { window: draft.radius.window, card: draft.radius.card },
+        window: { inset: draft.window.inset },
+        icon: { prefer: $('icon').value },
+        motion: { enabled: motionOn }
+      })
+      const b = $('save')
+      b.textContent = '已保存'
+      setTimeout(() => (b.textContent = '保存'), 1200)
+    })
+
+    $('reset').addEventListener('click', async () => {
+      await apiPost('theme/reset', {})
+      location.reload()
+    })
+
+    $('icon').addEventListener('change', sync)
+  </script>
+</body>
+</html>

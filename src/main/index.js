@@ -12,7 +12,7 @@ const bookmarks = require('./store/bookmarks')
 const downloads = require('./store/downloads')
 const api = require('./api')
 const debug = require('./debug')
-const { initSession } = require('./session')
+const { initSession, initIncognitoSession } = require('./session')
 const win = require('./window')
 const { registerIpc } = require('./ipc')
 const { attachShortcuts } = require('./shortcuts')
@@ -45,6 +45,16 @@ if (!app.requestSingleInstanceLock()) {
 
 let booted = false
 
+function refreshExtensionToolbar() {
+  try {
+    const { getSession } = require('./session')
+    const list = require('./extensions').toolbar(getSession())
+    win.setExtensions(list)
+  } catch (e) {
+    console.warn('[ext] toolbar', e.message)
+  }
+}
+
 async function boot() {
   if (booted) return
   booted = true
@@ -55,18 +65,22 @@ async function boot() {
   downloads.load()
 
   const ses = initSession()
+  initIncognitoSession()
   registerProtocol(api.handle)
   registerIpc()
   attachShortcuts()
 
-  const startUrl = (process.argv || []).find((a) => /^https?:\/\//i.test(a))
+  // 命令行可以直接带一个网址，也支持 eggy://settings 这种内部页（调试和快捷方式都用得上）
+  const startUrl = (process.argv || []).find((a) => /^(https?|eggy):\/\//i.test(a))
   win.createMainWindow(startUrl)
 
   if (settings.getSetting('enableExtensions')) {
-    loadExtensions(ses).catch((e) => console.warn('[ext]', e.message))
+    loadExtensions(ses)
+      .then(() => refreshExtensionToolbar())
+      .catch((e) => console.warn('[ext]', e.message))
   }
 
-  if (process.env.EGGY_SHOT) {
+  if (process.env.EGGY_SHOT || process.env.EGGY_SHOT_PAGE) {
     setTimeout(async () => {
       const w = win.getMainWindow()
       const tabs = win.getTabs()
@@ -74,6 +88,9 @@ async function boot() {
         if (w) await debug.capture(w.webContents, process.env.EGGY_SHOT)
         if (tabs && tabs.active) {
           const wc = tabs.active.view.webContents
+          if (process.env.EGGY_SHOT_PAGE) {
+            await debug.capture(wc, process.env.EGGY_SHOT_PAGE)
+          }
           console.log(
             '[probe]',
             JSON.stringify({

@@ -100,6 +100,8 @@ const ACTIONS = {
   'win.minimize': () => win.minimize(),
   'win.toggleMax': () => win.toggleMaximize(),
   'win.close': () => win.closeWindow(),
+  'win.newWindow': () => win.createMainWindow(),
+  'win.newIncognito': () => win.createIncognitoWindow(),
   'win.resizeStart': (p) => win.beginResize(p && p.dir ? p.dir : 'se'),
   'win.resizeEnd': () => win.endResize(),
   'win.devtools': () => {
@@ -196,6 +198,23 @@ const ACTIONS = {
   'ui.openInternal': (p) => {
     if (p && p.name) win.openInternal(p.name)
   },
+  'ext.popup': (p) => {
+    if (!p || !p.id) return null
+    const w = win.getMainWindow()
+    const b = w && !w.isDestroyed() ? w.getContentBounds() : { x: 0, y: 0, width: 1200 }
+    const a = (p && p.anchor) || {}
+    const relX = typeof a.rx === 'number' ? a.rx : b.width - 120
+    const relY = typeof a.ry === 'number' ? a.ry : 60
+    const anchor = {
+      x: Math.round(b.x + Math.max(0, Math.min(relX - 400, b.width - 400))),
+      y: Math.round(b.y + relY)
+    }
+    return require('./extensions').openPopup(p.id, anchor)
+  },
+  'ext.toolbar': () => {
+    const { getSession } = require('./session')
+    return require('./extensions').toolbar(getSession())
+  },
   'ui.setSearchEngine': (p) => {
     if (p && p.engine) {
       settings.setSettings({ searchEngine: p.engine })
@@ -208,8 +227,9 @@ function registerIpc() {
   ipcMain.handle('ui:action', async (event, name, payload) => {
     const fn = ACTIONS[name]
     if (!fn) return null
+    const rec = win.recordOf(event.sender)
     try {
-      return await fn(payload || {})
+      return await win.withContext(rec, () => fn(payload || {}))
     } catch (e) {
       console.error('[ipc]', name, e.message)
       return null
@@ -217,7 +237,16 @@ function registerIpc() {
   })
 
   ipcMain.on('ui:chrome-height', (event, h) => {
-    win.setChromeHeight(h)
+    win.setChromeHeight(h, event.sender)
+  })
+
+  // 外壳脚本挂好监听后主动要一次状态：避免启动早期推送的状态丢失，界面空着
+  ipcMain.on('ui:ready', (event) => {
+    const rec = win.recordOf(event.sender)
+    if (rec) {
+      win.layout(rec)
+      win.scheduleState(rec)
+    }
   })
 }
 

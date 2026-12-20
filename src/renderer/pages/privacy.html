@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>隐私与安全</title>
+  <link rel="stylesheet" href="/pages.css" />
+</head>
+<body>
+  <div class="wrap">
+    <div class="crumb"><a href="/settings.html">← 设置</a><span>隐私与安全</span></div>
+
+    <div class="head">
+      <div>
+        <h1>隐私与安全</h1>
+        <p class="hint">谁想用摄像头、麦克风、位置，都要过这一关</p>
+      </div>
+      <button class="btn" id="refresh">刷新</button>
+    </div>
+
+    <div class="section">
+      <h2>概览</h2>
+      <div class="grid3">
+        <div class="stat"><b id="sCache">-</b><span>缓存占用</span></div>
+        <div class="stat"><b id="sHist">-</b><span>历史记录</span></div>
+        <div class="stat"><b id="sDl">-</b><span>下载记录</span></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>清除浏览数据</h2>
+      <div class="card" id="clearCard">
+        <label class="checkrow"><input type="checkbox" value="cache" checked /><span class="grow">缓存的图片和文件</span><span class="tag" id="lblCache"></span></label>
+        <label class="checkrow"><input type="checkbox" value="cookies" /><span class="grow">Cookie 与登录状态</span><span class="tag no">会让所有网站退出登录</span></label>
+        <label class="checkrow"><input type="checkbox" value="storage" /><span class="grow">网站本地数据</span><span class="tag">localStorage / IndexedDB</span></label>
+        <label class="checkrow"><input type="checkbox" value="history" /><span class="grow">浏览历史</span><span class="tag">书签不受影响</span></label>
+        <label class="checkrow"><input type="checkbox" value="downloads" /><span class="grow">下载记录</span><span class="tag">已下载的文件不删</span></label>
+      </div>
+      <div class="actions" style="padding-top: 12px">
+        <button class="btn primary" id="clearBtn">立即清除</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>站点权限规则</h2>
+      <div class="note">
+        默认放行的只有：全屏、指针锁定、剪贴板写入、无障碍事件。摄像头、麦克风、定位、通知、MIDI、串口等一律拒绝。
+        下面可以给具体站点单独放行或封禁，优先于默认值。
+      </div>
+      <div class="card" id="rules"></div>
+    </div>
+
+    <div class="section">
+      <h2>最近的权限请求</h2>
+      <div class="card" id="log"></div>
+    </div>
+  </div>
+
+  <script src="/pages.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id)
+    const PERM_CN = {
+      media: '摄像头 / 麦克风',
+      geolocation: '定位',
+      notifications: '通知',
+      midi: 'MIDI',
+      midiSysex: 'MIDI 系统专用',
+      pointerLock: '指针锁定',
+      fullscreen: '全屏',
+      openExternal: '打开外部应用',
+      clipboardRead: '读取剪贴板',
+      'clipboard-sanitized-write': '写入剪贴板',
+      'display-capture': '屏幕共享',
+      serial: '串口',
+      hid: 'HID 设备',
+      usb: 'USB 设备',
+      'idle-detection': '空闲检测',
+      'accessibility-events': '无障碍事件',
+      'window-management': '窗口管理',
+      unknown: '未知权限'
+    }
+
+    async function load() {
+      const st = await apiGet('privacy/stats')
+      $('sCache').textContent = fmtSize(st.cache)
+      $('sHist').textContent = st.history
+      $('sDl').textContent = st.downloads
+      $('lblCache').textContent = fmtSize(st.cache)
+
+      const p = await apiGet('privacy/permissions')
+      renderRules(p.rules || {})
+      renderLog(p.log || [])
+    }
+
+    function renderRules(rules) {
+      const box = $('rules')
+      const origins = Object.keys(rules)
+      if (!origins.length) {
+        box.innerHTML = '<div class="empty">还没有自定义规则，全部走默认</div>'
+        return
+      }
+      box.innerHTML = ''
+      for (const origin of origins) {
+        const perms = rules[origin]
+        for (const permission of Object.keys(perms)) {
+          const allowed = perms[permission]
+          const row = document.createElement('div')
+          row.className = 'item'
+          row.innerHTML =
+            '<div class="ico">' + esc(letterOf(origin.replace(/^https?:\/\//, ''))) + '</div>' +
+            '<div class="grow"><div class="name">' + esc(origin) + '</div>' +
+            '<div class="meta">' + esc(PERM_CN[permission] || permission) + '</div></div>' +
+            '<span class="tag ' + (allowed ? 'ok' : 'no') + '">' + (allowed ? '放行' : '拒绝') + '</span>' +
+            '<button class="btn sm" data-act="flip">改为' + (allowed ? '拒绝' : '放行') + '</button>' +
+            '<button class="btn sm" data-act="del">删除</button>'
+          row.querySelector('[data-act="flip"]').addEventListener('click', async () => {
+            await apiPost('privacy/rule', { origin, permission, allowed: !allowed })
+            load()
+          })
+          row.querySelector('[data-act="del"]').addEventListener('click', async () => {
+            await apiPost('privacy/rule', { origin, permission, allowed: null })
+            load()
+          })
+          box.appendChild(row)
+        }
+      }
+    }
+
+    function renderLog(list) {
+      const box = $('log')
+      if (!list.length) {
+        box.innerHTML = '<div class="empty">还没有网站申请过权限</div>'
+        return
+      }
+      box.innerHTML = ''
+      for (const it of list) {
+        const row = document.createElement('div')
+        row.className = 'item'
+        row.innerHTML =
+          '<div class="ico">' + esc(letterOf(it.origin.replace(/^https?:\/\//, ''))) + '</div>' +
+          '<div class="grow"><div class="name">' + esc(PERM_CN[it.permission] || it.permission) + '</div>' +
+          '<div class="meta">' + esc(it.origin) + ' · ' + fmtDay(it.at) + ' ' + fmtTime(it.at) + '</div></div>' +
+          '<span class="tag ' + (it.allowed ? 'ok' : 'no') + '">' + (it.allowed ? '已允许' : '已拒绝') + '</span>'
+        box.appendChild(row)
+      }
+    }
+
+    $('clearBtn').addEventListener('click', async () => {
+      const kinds = Array.from(document.querySelectorAll('#clearCard input:checked')).map((i) => i.value)
+      if (!kinds.length) return
+      if (kinds.indexOf('cookies') >= 0 && !confirm('清 Cookie 会让所有网站退出登录，继续？')) return
+      const res = await apiPost('privacy/clear', { kinds })
+      $('clearBtn').textContent = '已清除 ' + (res.done || []).length + ' 项'
+      setTimeout(() => ($('clearBtn').textContent = '立即清除'), 1400)
+      load()
+    })
+
+    $('refresh').addEventListener('click', load)
+    load()
+  </script>
+</body>
+</html>

@@ -36,7 +36,40 @@ function loadTheme() {
   merged.layout = { ...(base && base.layout), ...(user && user.layout) }
   merged.window = { ...(base && base.window), ...(user && user.window) }
   merged.icon = { ...(base && base.icon), ...(user && user.icon) }
+  // 自定义搜索引擎（设置 → 搜索引擎）覆盖内置表
+  if (data && data.searchEngines && merged.search) {
+    merged.search.engines = { ...(merged.search.engines || {}), ...data.searchEngines }
+  }
   return merged
+}
+
+function themeFile() {
+  return path.join(app.getPath('userData'), 'theme.json')
+}
+
+// 写用户主题覆盖：只覆盖传进来的字段，传 null 就删掉恢复默认
+function setUserTheme(patch) {
+  const p = themeFile()
+  if (!patch) {
+    try {
+      fs.rmSync(p, { force: true })
+    } catch {}
+    theme = loadTheme()
+    return theme
+  }
+  const cur = readJson(p, {}) || {}
+  const next = { ...cur, ...patch }
+  for (const key of ['color', 'radius', 'motion', 'layout', 'window', 'icon', 'copy']) {
+    if (patch[key]) next[key] = { ...(cur[key] || {}), ...patch[key] }
+  }
+  try {
+    fs.mkdirSync(path.dirname(p), { recursive: true })
+    fs.writeFileSync(p, JSON.stringify(next, null, 2), 'utf8')
+  } catch (e) {
+    console.error('[theme] write failed', e.message)
+  }
+  theme = loadTheme()
+  return theme
 }
 
 function loadSettings() {
@@ -95,6 +128,7 @@ module.exports = {
   getSetting,
   setSettings,
   setWindowState,
+  setUserTheme,
   getTheme,
   flush
 }

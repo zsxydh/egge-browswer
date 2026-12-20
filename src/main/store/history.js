@@ -93,6 +93,48 @@ function clear() {
   flush()
 }
 
+function removeItem(id) {
+  const idx = items.findIndex((x) => x.id === id)
+  if (idx < 0) return 0
+  items.splice(idx, 1)
+  save()
+  return 1
+}
+
+function removeUrl(url) {
+  const before = items.length
+  items = items.filter((x) => x.url !== url)
+  save()
+  return before - items.length
+}
+
+// 按站点聚合，给历史页的「常去站点」用
+function sites(limit = 40) {
+  const map = new Map()
+  for (const it of items) {
+    let host = ''
+    try {
+      host = new URL(it.url).hostname.replace(/^www\./, '')
+    } catch {
+      continue
+    }
+    if (!host) continue
+    const rec = map.get(host)
+    if (!rec) map.set(host, { host, count: 1, last: it.time, title: it.title, url: it.url })
+    else {
+      rec.count++
+      if (it.time > rec.last) {
+        rec.last = it.time
+        rec.title = it.title
+        rec.url = it.url
+      }
+    }
+  }
+  return Array.from(map.values())
+    .sort((a, b) => b.count - a.count)
+    .slice(0, limit)
+}
+
 function count() {
   return items.length
 }
@@ -113,4 +155,4 @@ function flush() {
   }
 }
 
-module.exports = { load, add, updateTitle, query, suggest, clear, count, flush }
+module.exports = { load, add, updateTitle, query, suggest, clear, removeItem, removeUrl, sites, count, flush }

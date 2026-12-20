@@ -106,6 +106,12 @@ function handle(input) {
     case 'pagedown':
       nextTab(1)
       return true
+    case 'n':
+      if (shift) {
+        ACTIONS['win.newIncognito']({})
+        return true
+      }
+      return false
     case 'p':
       ACTIONS['page.print']()
       return true
@@ -169,4 +175,55 @@ function attachShortcuts() {
 
 app.on('web-contents-created', (event, wc) => attach(wc))
 
-module.exports = { attachShortcuts, attach }
+// 给「快捷键」页面用的表，和上面 handle 的真实分支一一对应
+const TABLE = [
+  {
+    group: '标签页',
+    items: [
+      ['Ctrl + T', '新建标签页'],
+      ['Ctrl + W', '关闭当前标签页'],
+      ['Ctrl + Shift + T', '重新打开刚关掉的标签页'],
+      ['Ctrl + Tab / Ctrl + PageDown', '切到下一个标签页'],
+      ['Ctrl + Shift + Tab / Ctrl + PageUp', '切到上一个标签页'],
+      ['Ctrl + 1 ~ 8', '跳到第 N 个标签页'],
+      ['Ctrl + 9', '跳到最后一个标签页']
+    ]
+  },
+  {
+    group: '导航',
+    items: [
+      ['Ctrl + L', '选中地址栏'],
+      ['Alt + ← / Alt + →', '后退 / 前进'],
+      ['Alt + Home', '回到主页'],
+      ['Ctrl + R / F5', '刷新'],
+      ['Ctrl + Shift + R', '强制刷新（忽略缓存）'],
+      ['Esc', '停止加载']
+    ]
+  },
+  {
+    group: '页面',
+    items: [
+      ['Ctrl + F', '页面内查找'],
+      ['Ctrl + D', '收藏当前页'],
+      ['Ctrl + Shift + B', '显示 / 隐藏书签栏'],
+      ['Ctrl + + / Ctrl + -', '放大 / 缩小'],
+      ['Ctrl + 0', '还原缩放'],
+      ['Ctrl + P', '打印'],
+      ['F12 / Ctrl + Shift + I', '开发者工具'],
+      ['F11', '全屏']
+    ]
+  },
+  {
+    group: '窗口',
+    items: [
+      ['Ctrl + Shift + N', '打开无痕窗口'],
+      ['Ctrl + Shift + W', '关闭整个窗口']
+    ]
+  }
+]
+
+function list() {
+  return TABLE
+}
+
+module.exports = { attachShortcuts, attach, list }

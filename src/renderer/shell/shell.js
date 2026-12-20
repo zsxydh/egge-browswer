@@ -23,7 +23,9 @@ const el = {
   findNext: document.getElementById('findNext'),
   findClose: document.getElementById('findClose'),
   bookmarks: document.getElementById('bookmarksBar'),
-  suggest: document.getElementById('suggest')
+  suggest: document.getElementById('suggest'),
+  extbar: document.getElementById('extbar'),
+  incoBadge: document.getElementById('incoBadge')
 }
 
 // 建议列表要贴着工具栏下沿，放进 band 里才能用 top:100%
@@ -378,6 +380,48 @@ function syncChrome() {
   }
 }
 
+/* ---------------- 无痕标记 + 扩展图标 ---------------- */
+function renderIncognito(on) {
+  document.body.classList.toggle('incognito', !!on)
+  el.incoBadge.hidden = !on
+}
+
+function renderExtensions(list) {
+  const box = el.extbar
+  const items = list || []
+  if (!items.length) {
+    if (!box.hidden) {
+      box.hidden = true
+      box.innerHTML = ''
+    }
+    return
+  }
+  box.hidden = false
+  const sig = items.map((x) => x.id + x.icon).join('|')
+  if (box.__sig === sig) return
+  box.__sig = sig
+  box.innerHTML = ''
+  for (const x of items) {
+    const btn = document.createElement('button')
+    btn.className = 'ebtn'
+    btn.title = x.title || x.name
+    const img = document.createElement('img')
+    img.src = x.icon || '/icon/plain/extension'
+    img.alt = ''
+    btn.appendChild(img)
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation()
+      if (!x.popup) {
+        api.action('ui.openInternal', { name: 'extensions' })
+        return
+      }
+      const r = btn.getBoundingClientRect()
+      api.action('ext.popup', { id: x.id, anchor: { rx: r.left, ry: r.bottom + 6 } })
+    })
+    box.appendChild(btn)
+  }
+}
+
 /* ---------------- 状态 ---------------- */
 api.onState((s) => {
   state = s
@@ -405,6 +449,8 @@ api.onState((s) => {
 
   lastActiveId = s.activeId
   renderBookmarks(s.bookmarks)
+  renderIncognito(s.incognito)
+  renderExtensions(s.extensions)
   syncChrome()
 })
 
@@ -528,3 +574,6 @@ if (window.ResizeObserver) {
 }
 
 window.addEventListener('resize', syncChrome)
+
+/* ---------------- 告诉主进程：监听都挂好了，可以推状态了 ---------------- */
+if (api && typeof api.ready === 'function') api.ready()

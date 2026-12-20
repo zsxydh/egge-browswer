@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>关于 Eggy</title>
+  <link rel="stylesheet" href="/pages.css" />
+</head>
+<body>
+  <div class="wrap">
+    <div class="crumb"><a href="/settings.html">← 设置</a><span>关于</span></div>
+
+    <div class="head">
+      <div style="display: flex; align-items: center; gap: 14px">
+        <img src="/asset/logo/logo.png" alt="" style="width: 52px; height: 52px; border-radius: 16px; box-shadow: 0 6px 16px rgba(74,63,53,.18)" />
+        <div>
+          <h1 style="margin: 0">Eggy</h1>
+          <p class="hint" id="ver">—</p>
+        </div>
+      </div>
+      <button class="btn" id="check">检查更新</button>
+    </div>
+
+    <div class="section">
+      <h2>运行环境</h2>
+      <div class="card">
+        <div class="row"><span class="grow">应用版本</span><span class="tag" id="vApp">—</span></div>
+        <div class="row"><span class="grow">Electron</span><span class="tag" id="vElectron">—</span></div>
+        <div class="row"><span class="grow">Chromium</span><span class="tag" id="vChrome">—</span></div>
+        <div class="row"><span class="grow">Node</span><span class="tag" id="vNode">—</span></div>
+        <div class="row"><span class="grow">平台</span><span class="tag" id="vPlat">—</span></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>更新</h2>
+      <div class="card">
+        <div class="row">
+          <div class="grow">
+            <div class="name" id="upName">还没检查</div>
+            <div class="meta" id="upMeta">从 GitHub Releases 取最新版本号，需要能访问 github.com</div>
+          </div>
+          <button class="btn" id="openRepo">打开仓库</button>
+        </div>
+      </div>
+      <div class="note" style="margin-top: 12px">
+        自动更新暂时没接 Electron 的 autoUpdater（要代码签名证书，Windows 上没签名会被 SmartScreen 拦）。
+        现在的方式是：仓库 push 后 GitHub Actions 自动打包，去 Releases 下新的 exe 覆盖安装，数据不会丢。
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>数据</h2>
+      <div class="card">
+        <div class="row">
+          <div class="grow">
+            <div class="name">用户数据目录</div>
+            <div class="meta" id="dataPath" style="word-break: break-all">—</div>
+          </div>
+          <button class="btn" id="openData">打开</button>
+        </div>
+        <div class="row">
+          <div class="grow">
+            <div class="name">浏览数据</div>
+            <div class="meta">缓存、Cookie、历史、下载记录</div>
+          </div>
+          <button class="btn" id="goPrivacy">去清理</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>说明</h2>
+      <div class="card">
+        <div class="row">
+          <div class="grow">
+            <div class="name">内核</div>
+            <div class="meta">用的是 Electron 自带的 Chromium，没有改一行内核源码，功能、渲染、扩展支持都跟着官方走。</div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="grow">
+            <div class="name">风格</div>
+            <div class="meta">外壳、图标、加载文案都是自绘的，融合了蛋仔派对的配色和圆角。图标包在 assets/ui 下，1- 开头是彩色，0- 开头是无色。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/pages.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id)
+    let about = {}
+
+    ;(async () => {
+      about = await apiGet('about')
+      $('ver').textContent = '版本 ' + about.app + ' · ' + about.platform
+      $('vApp').textContent = about.app
+      $('vElectron').textContent = about.electron
+      $('vChrome').textContent = about.chrome
+      $('vNode').textContent = about.node
+      $('vPlat').textContent = about.platform
+      $('dataPath').textContent = about.userData
+    })()
+
+    $('check').addEventListener('click', async () => {
+      $('upName').textContent = '正在检查…'
+      $('upMeta').textContent = ''
+      try {
+        const ctl = new AbortController()
+        const timer = setTimeout(() => ctl.abort(), 8000)
+        const res = await fetch('https://api.github.com/repos/zsxydh/egge-browswer/releases/latest', {
+          signal: ctl.signal,
+          headers: { accept: 'application/vnd.github+json' }
+        })
+        clearTimeout(timer)
+        if (res.status === 404) {
+          $('upName').textContent = '还没有发布版本'
+          $('upMeta').textContent = '去仓库的 Actions 里跑一次带 tag 的构建就会出 Release'
+          return
+        }
+        if (!res.ok) throw new Error('HTTP ' + res.status)
+        const rel = await res.json()
+        const latest = String(rel.tag_name || '').replace(/^v/, '')
+        const same = latest === about.app
+        $('upName').textContent = same ? '已经是最新版 ' + latest : '发现新版本 ' + latest
+        $('upMeta').textContent = rel.published_at ? '发布于 ' + fmtDate(Date.parse(rel.published_at)) : ''
+      } catch (e) {
+        $('upName').textContent = '检查失败'
+        $('upMeta').textContent = (e && e.name === 'AbortError' ? '请求超时' : e.message) + '，可能连不上 GitHub'
+      }
+    })
+
+    $('openRepo').addEventListener('click', () => {
+      apiPost('window/openExternal', { url: about.repo || 'https://github.com/zsxydh/egge-browswer' })
+    })
+
+    $('openData').addEventListener('click', () => {
+      apiPost('window/openFolder', { path: about.userData })
+    })
+
+    $('goPrivacy').addEventListener('click', () => {
+      location.href = '/privacy.html'
+    })
+  </script>
+</body>
+</html>
