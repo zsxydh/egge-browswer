@@ -147,7 +147,7 @@
     $('clearBtn').addEventListener('click', async () => {
       const kinds = Array.from(document.querySelectorAll('#clearCard input:checked')).map((i) => i.value)
       if (!kinds.length) return
-      if (kinds.indexOf('cookies') >= 0 && !confirm('清 Cookie 会让所有网站退出登录，继续？')) return
+      if (kinds.indexOf('cookies') >= 0 && !(await ui.confirm('清 Cookie 会让所有网站退出登录，继续？', '清除浏览数据'))) return
       const res = await apiPost('privacy/clear', { kinds })
       $('clearBtn').textContent = '已清除 ' + (res.done || []).length + ' 项'
       setTimeout(() => ($('clearBtn').textContent = '立即清除'), 1400)

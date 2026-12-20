@@ -9,6 +9,8 @@
     "transparent": true
   },
   "layout": {
+    "tabs": "vertical",
+    "sidebarWidth": 216,
     "tabStrip": 40,
     "toolbar": 46,
     "bookmarks": 30
@@ -38,6 +40,10 @@
     "hover": 1.06,
     "spring": "cubic-bezier(0.34, 1.56, 0.64, 1)",
     "fast": "140ms"
+  },
+  "home": {
+    "mascot": "egg-a",
+    "list": ["egg-a", "egg-b", "egg-c", "egg-d"]
   },
   "search": {
     "engine": "baidu",

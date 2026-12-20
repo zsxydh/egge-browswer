@@ -3,6 +3,8 @@ const api = window.eggy
 const el = {
   frame: document.getElementById('frame'),
   band: document.getElementById('band'),
+  titlebar: document.querySelector('.titlebar'),
+  tabstrip: document.getElementById('tabstrip'),
   tabs: document.getElementById('tabs'),
   tabNew: document.getElementById('tabNew'),
   addr: document.getElementById('addr'),
@@ -15,7 +17,7 @@ const el = {
   starIcon: document.getElementById('starIcon'),
   menuBtn: document.getElementById('menuBtn'),
   reloadIcon: document.getElementById('reloadIcon'),
-  maxIcon: document.getElementById('maxIcon'),
+  maxBtn: document.querySelector('.wchip[data-win="max"]'),
   findbar: document.getElementById('findbar'),
   findInput: document.getElementById('findInput'),
   findCount: document.getElementById('findCount'),
@@ -41,6 +43,7 @@ let suggestIndex = -1
 let suggestTimer = null
 let copyTimer = null
 let lastChromeH = 0
+let lastSideW = -1
 let drag = null
 
 function kebab(s) {
@@ -63,6 +66,13 @@ function applyTheme(theme) {
   if (mo.fast) r.setProperty('--fast', mo.fast)
   if (mo.hover) r.setProperty('--hover', String(mo.hover))
   if (theme.copy) copy = theme.copy
+
+  // 标签栏方向：纵向侧栏 / 横向顶部
+  const lay = theme.layout || {}
+  const vertical = lay.tabs === 'vertical'
+  document.body.classList.toggle('vertical', vertical)
+  r.setProperty('--side-w', (vertical ? Math.max(140, lay.sidebarWidth || 220) : 0) + 'px')
+  lastSideW = -1
 }
 
 /* ---------------- 标签 ---------------- */
@@ -93,13 +103,24 @@ function bindTab(node) {
   node.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return
     if (e.target.closest('.tab-close')) return
-    drag = { id: Number(node.dataset.id), node, startX: e.clientX, moved: false, pointerId: e.pointerId }
+    drag = {
+      id: Number(node.dataset.id),
+      node,
+      startX: e.clientX,
+      startY: e.clientY,
+      moved: false,
+      pointerId: e.pointerId
+    }
     node.setPointerCapture(e.pointerId)
   })
 
   node.addEventListener('pointermove', (e) => {
     if (!drag || drag.node !== node) return
-    if (!drag.moved && Math.abs(e.clientX - drag.startX) < 5) return
+    // 纵向侧栏按 Y 轴判断顺序，横向标签栏按 X 轴
+    const vertical = document.body.classList.contains('vertical')
+    const pos = vertical ? e.clientY : e.clientX
+    const start = vertical ? drag.startY : drag.startX
+    if (!drag.moved && Math.abs(pos - start) < 5) return
     if (!drag.moved) {
       drag.moved = true
       node.classList.add('dragging')
@@ -109,7 +130,8 @@ function bindTab(node) {
     let target = current
     for (let i = 0; i < siblings.length; i++) {
       const r = siblings[i].getBoundingClientRect()
-      if (e.clientX < r.left + r.width / 2) {
+      const mid = vertical ? r.top + r.height / 2 : r.left + r.width / 2
+      if (pos < mid) {
         target = i
         break
       }
@@ -144,7 +166,7 @@ function renderTabs(tabs, activeId) {
       node.className = 'tab'
       node.dataset.id = t.id
       node.innerHTML =
-        '<img class="tab-fav" alt="" /><span class="tab-title"></span><button class="tab-close"><img src="/icon/plain/close" alt="" /></button>'
+        '<img class="tab-fav" alt="" /><span class="tab-title"></span><button class="tab-close"><img src="/icon/close" alt="" /></button>'
       bindTab(node)
     }
     node.classList.toggle('active', t.id === activeId)
@@ -372,11 +394,16 @@ function syncChrome() {
   const sgH = el.suggest.hidden ? 0 : Math.ceil(el.suggest.getBoundingClientRect().height)
   const h = bandH + sgH
   const inset = state ? state.inset || 0 : 8
+  // 纵向侧栏占掉的宽度要告诉主进程，内容层要右移这么多
+  const vertical = document.body.classList.contains('vertical')
+  const sideW = vertical ? Math.round(el.tabstrip.getBoundingClientRect().width) || 0 : 0
   document.documentElement.style.setProperty('--chrome-h', h + 'px')
   document.documentElement.style.setProperty('--inset', inset + 'px')
-  if (h !== lastChromeH) {
+  document.documentElement.style.setProperty('--side-w', sideW + 'px')
+  if (h !== lastChromeH || sideW !== lastSideW) {
     lastChromeH = h
-    api.chromeHeight(h)
+    lastSideW = sideW
+    api.chromeHeight(h, sideW)
   }
 }
 
@@ -423,11 +450,22 @@ function renderExtensions(list) {
 }
 
 /* ---------------- 状态 ---------------- */
+// 窗口按钮是矢量线稿（图标包里没有彩色的最大化/还原），按状态换图形
+function setMaxGlyph(maxed) {
+  const want = maxed ? 'restore' : 'max'
+  if (el.maxBtn.dataset.state === want) return
+  el.maxBtn.dataset.state = want
+  el.maxBtn.title = maxed ? '还原' : '最大化'
+  el.maxBtn.innerHTML = maxed
+    ? '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.3" y="5.7" width="6.6" height="6.6" rx="1.7"/><path d="M6.5 5.7V4.6a1.4 1.4 0 0 1 1.4-1.4h3.6a1.4 1.4 0 0 1 1.4 1.4v3.6a1.4 1.4 0 0 1-1.4 1.4H10.4"/></svg>'
+    : '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4.3" y="4.3" width="7.4" height="7.4" rx="1.8"/></svg>'
+}
+
 api.onState((s) => {
   state = s
   applyTheme(s.theme)
   document.body.classList.toggle('maximized', !!s.maximized)
-  el.maxIcon.src = s.maximized ? '/icon/plain/restore' : '/icon/plain/maximize'
+  el.maxBtn && setMaxGlyph(s.maximized)
   el.starIcon.src = s.bookmarked ? '/icon/star-filled' : '/icon/star'
 
   renderTabs(s.tabs, s.activeId)

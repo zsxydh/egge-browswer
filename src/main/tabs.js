@@ -295,8 +295,7 @@ class TabManager {
     })
 
     wc.on('context-menu', (e, params) => {
-      const menu = buildPageContextMenu(tab, params)
-      menu.popup({ window: this.win })
+      buildPageContextMenu(tab, params)
     })
 
     wc.setWindowOpenHandler(({ url }) => {

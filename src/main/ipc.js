@@ -1,4 +1,4 @@
-const { ipcMain, Menu, clipboard } = require('electron')
+const { ipcMain, clipboard } = require('electron')
 const win = require('./window')
 const settings = require('./store/settings')
 const bookmarks = require('./store/bookmarks')
@@ -166,18 +166,31 @@ const ACTIONS = {
     const w = win.getMainWindow()
     if (!tabs || !w || !p) return
     const tab = tabs.find(p.id)
-    const template = [
-      { label: '重新加载', click: () => tabs.reload(p.id) },
-      { label: '复制标签页', click: () => tab && tabs.create({ url: tab.url, activate: true }) },
+    const items = [
+      { label: '重新加载', icon: '/icon/reload' },
+      { label: '复制标签页', icon: '/icon/copy' },
       { label: '固定标签页', enabled: false },
       { type: 'separator' },
-      {
-        label: '关闭标签页',
-        click: () => tabs.close(p.id)
-      },
-      { label: '关闭其他标签页', click: () => ACTIONS['tab.closeOthers']() }
+      { label: '关闭标签页', accel: 'Ctrl+W', icon: '/icon/close' },
+      { label: '关闭其他标签页' }
     ]
-    Menu.buildFromTemplate(template).popup({ window: w, x: Math.round(p.x), y: Math.round(p.y) })
+    const handlers = [
+      () => tabs.reload(p.id),
+      () => tab && tabs.create({ url: tab.url, activate: true }),
+      null,
+      null,
+      () => tabs.close(p.id),
+      () => ACTIONS['tab.closeOthers']()
+    ]
+    const box = w.getContentBounds()
+    require('./menu').panel.openMenu({
+      items,
+      handlers,
+      win: w,
+      x: box.x + (p.x || 0),
+      y: box.y + (p.y || 0),
+      width: 208
+    })
   },
   'suggest': (p) => {
     const q = (p && p.q ? p.q : '').trim()
@@ -236,8 +249,8 @@ function registerIpc() {
     }
   })
 
-  ipcMain.on('ui:chrome-height', (event, h) => {
-    win.setChromeHeight(h, event.sender)
+  ipcMain.on('ui:chrome-height', (event, h, side) => {
+    win.setChromeHeight(h, event.sender, side)
   })
 
   // 外壳脚本挂好监听后主动要一次状态：避免启动早期推送的状态丢失，界面空着

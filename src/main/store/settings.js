@@ -59,7 +59,7 @@ function setUserTheme(patch) {
   }
   const cur = readJson(p, {}) || {}
   const next = { ...cur, ...patch }
-  for (const key of ['color', 'radius', 'motion', 'layout', 'window', 'icon', 'copy']) {
+  for (const key of ['color', 'radius', 'motion', 'layout', 'window', 'icon', 'copy', 'home']) {
     if (patch[key]) next[key] = { ...(cur[key] || {}), ...patch[key] }
   }
   try {

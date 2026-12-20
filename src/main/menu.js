@@ -1,151 +1,152 @@
-const { Menu, clipboard, shell, dialog, app } = require('electron')
+const { clipboard, shell } = require('electron')
+const panel = require('./panel')
 
-function getWindowModule() {
+function W() {
   return require('./window')
 }
 
-function buildPageContextMenu(tab, params) {
-  const template = []
-  const { getTabs } = getWindowModule()
+function clip(win) {
+  return Math.max(0, Math.min(300, Math.floor((win && win.getContentBounds().width) - 40)))
+}
 
-  const add = (item) => template.push(item)
+/* ---------------- 页面右键 ---------------- */
+
+function buildPageContextMenu(tab, params) {
+  const win = W().getMainWindow()
+  const wc = tab.view.webContents
+  const tabs = W().getTabs()
+  const items = []
+  const handlers = []
+
+  const add = (item, fn) => {
+    items.push(item)
+    handlers.push(fn)
+  }
   const sep = () => {
-    if (template.length && template[template.length - 1].type !== 'separator') {
-      template.push({ type: 'separator' })
-    }
+    if (items.length && items[items.length - 1].type !== 'separator') items.push({ type: 'separator' })
   }
 
   if (params.linkURL) {
-    add({
-      label: '在新标签页打开链接',
-      click: () => {
-        const tabs = getTabs()
-        if (tabs) tabs.create({ url: params.linkURL, activate: true })
-      }
+    add({ label: '在新标签页打开链接', icon: '/icon/external' }, () => {
+      if (tabs) tabs.create({ url: params.linkURL, activate: true })
     })
-    add({
-      label: '复制链接地址',
-      click: () => clipboard.writeText(params.linkURL)
-    })
+    add({ label: '复制链接地址', icon: '/icon/copy' }, () => clipboard.writeText(params.linkURL))
     sep()
   }
 
   if (params.mediaType === 'image' && params.srcURL) {
-    add({
-      label: '图片另存为…',
-      click: () => {
-        tab.view.webContents.downloadURL(params.srcURL)
-      }
-    })
-    add({
-      label: '复制图片地址',
-      click: () => clipboard.writeText(params.srcURL)
-    })
-    add({
-      label: '在新标签页打开图片',
-      click: () => {
-        const tabs = getTabs()
-        if (tabs) tabs.create({ url: params.srcURL, activate: true })
-      }
+    add({ label: '图片另存为…', icon: '/icon/download' }, () => wc.downloadURL(params.srcURL))
+    add({ label: '复制图片地址', icon: '/icon/copy' }, () => clipboard.writeText(params.srcURL))
+    add({ label: '在新标签页打开图片', icon: '/icon/globe' }, () => {
+      if (tabs) tabs.create({ url: params.srcURL, activate: true })
     })
     sep()
   }
 
+  const flags = params.editFlags || {}
   if (params.isEditable) {
-    add({ label: '撤销', role: 'undo', enabled: params.editFlags.canUndo })
-    add({ label: '重做', role: 'redo', enabled: params.editFlags.canRedo })
+    add({ label: '撤销', accel: 'Ctrl+Z', enabled: !!flags.canUndo }, () => wc.undo())
+    add({ label: '重做', accel: 'Ctrl+Y', enabled: !!flags.canRedo }, () => wc.redo())
     sep()
-    add({ label: '剪切', role: 'cut', enabled: params.editFlags.canCut })
-    add({ label: '复制', role: 'copy', enabled: params.editFlags.canCopy })
-    add({ label: '粘贴', role: 'paste', enabled: params.editFlags.canPaste })
-    add({ label: '全选', role: 'selectAll', enabled: params.editFlags.canSelectAll })
+    add({ label: '剪切', accel: 'Ctrl+X', enabled: !!flags.canCut }, () => wc.cut())
+    add({ label: '复制', accel: 'Ctrl+C', enabled: !!flags.canCopy }, () => wc.copy())
+    add({ label: '粘贴', accel: 'Ctrl+V', enabled: !!flags.canPaste }, () => wc.paste())
+    add({ label: '全选', accel: 'Ctrl+A', enabled: !!flags.canSelectAll }, () => wc.selectAll())
     sep()
   } else if (params.selectionText && params.selectionText.trim()) {
     const text = params.selectionText.trim()
-    add({ label: '复制', role: 'copy' })
-    add({
-      label: `搜索「${text.length > 12 ? text.slice(0, 12) + '…' : text}」`,
-      click: () => {
-        const tabs = getTabs()
-        if (tabs) {
-          const { toUrl } = require('./tabs')
-          tabs.create({ url: toUrl(text), activate: true })
-        }
+    add({ label: '复制', accel: 'Ctrl+C', icon: '/icon/copy' }, () => wc.copy())
+    add(
+      {
+        label: '搜索「' + (text.length > 12 ? text.slice(0, 12) + '…' : text) + '」',
+        icon: '/icon/search'
+      },
+      () => {
+        const { toUrl } = require('./tabs')
+        if (tabs) tabs.create({ url: toUrl(text), activate: true })
       }
-    })
+    )
     sep()
   }
 
-  add({
-    label: '后退',
-    enabled: tab.canGoBack,
-    click: () => tab.view.webContents.navigationHistory.goBack()
-  })
-  add({
-    label: '前进',
-    enabled: tab.canGoForward,
-    click: () => tab.view.webContents.navigationHistory.goForward()
-  })
-  add({ label: '刷新', click: () => tab.view.webContents.reload() })
+  add({ label: '后退', accel: 'Alt+←', enabled: tab.canGoBack }, () => wc.navigationHistory.goBack())
+  add({ label: '前进', accel: 'Alt+→', enabled: tab.canGoForward }, () => wc.navigationHistory.goForward())
+  add({ label: '刷新', accel: 'Ctrl+R' }, () => wc.reload())
   sep()
-  add({ label: '页面另存为…', click: () => tab.view.webContents.downloadURL(tab.url) })
-  add({ label: '打印…', click: () => tab.view.webContents.print({}) })
+  add({ label: '页面另存为…', icon: '/icon/download' }, () => wc.downloadURL(tab.url))
+  add({ label: '打印…', accel: 'Ctrl+P', icon: '/icon/print' }, () => wc.print({}))
   sep()
-  add({ label: '检查元素', click: () => tab.view.webContents.inspectElement(params.x, params.y) })
+  add({ label: '检查元素', icon: '/icon/terminal' }, () => wc.inspectElement(params.x, params.y))
 
-  return Menu.buildFromTemplate(template)
+  // 坐标：页面内坐标 → 窗口内容坐标 → 屏幕坐标
+  const box = win && !win.isDestroyed() ? win.getContentBounds() : { x: 0, y: 0 }
+  const view = tab.view.getBounds()
+  panel.openMenu({
+    items,
+    handlers,
+    win,
+    x: box.x + view.x + params.x,
+    y: box.y + view.y + params.y,
+    width: clip(win)
+  })
+}
+
+/* ---------------- 顶上汉堡菜单 ---------------- */
+
+function appMenuSpec() {
+  const m = W()
+  const tabs = m.getTabs()
+  const items = []
+  const handlers = []
+  const add = (item, fn) => {
+    items.push(item)
+    handlers.push(fn)
+  }
+  const sep = () => {
+    if (items.length && items[items.length - 1].type !== 'separator') items.push({ type: 'separator' })
+  }
+
+  add({ label: '新建标签页', accel: 'Ctrl+T', icon: '/icon/newtab' }, () => tabs && tabs.create({}))
+  add({ label: '新建无痕窗口', accel: 'Ctrl+Shift+N', icon: '/icon/private' }, () =>
+    m.createIncognitoWindow()
+  )
+  sep()
+  add({ label: '历史记录', accel: 'Ctrl+H', icon: '/icon/history' }, () => m.openInternal('history'))
+  add({ label: '书签', accel: 'Ctrl+Shift+O', icon: '/icon/star' }, () => m.openInternal('bookmarks'))
+  add({ label: '下载内容', icon: '/icon/download' }, () => m.openInternal('downloads'))
+  add({ label: '扩展程序', icon: '/icon/extension' }, () => m.openInternal('extensions'))
+  sep()
+  add({ label: '密码与自动填充', icon: '/icon/lock' }, () => m.openInternal('passwords'))
+  add({ label: '清除浏览数据…', icon: '/icon/clean' }, () => m.openInternal('privacy'))
+  sep()
+  add({ label: '设置', icon: '/icon/settings' }, () => m.openInternal('settings'))
+  add({ label: '主题与外观', icon: '/icon/palette' }, () => m.openInternal('theme'))
+  add({ label: '搜索引擎', icon: '/icon/search' }, () => m.openInternal('engines'))
+  add({ label: '快捷键', icon: '/icon/keyboard' }, () => m.openInternal('shortcuts'))
+  sep()
+  add({ label: '开发者工具', accel: 'F12', icon: '/icon/terminal' }, () => {
+    const tab = tabs && tabs.active
+    if (tab) tab.view.webContents.toggleDevTools()
+  })
+  add({ label: '刷新图标资源', icon: '/icon/reload' }, () => require('./icons').refresh())
+  sep()
+  add({ label: '关于 Eggy', icon: '/icon/egg' }, () => m.openInternal('about'))
+  add({ label: '退出', danger: true }, () => require('electron').app.quit())
+
+  return { items, handlers }
 }
 
 function showAppMenu(win, x, y) {
-  const { getTabs, openInternal } = getWindowModule()
-  const tabs = getTabs()
-
-  const template = [
-    {
-      label: '新建标签页',
-      accelerator: 'CmdOrCtrl+T',
-      click: () => tabs && tabs.create({})
-    },
-    {
-      label: '新建无痕窗口',
-      accelerator: 'CmdOrCtrl+Shift+N',
-      click: () => getWindowModule().createIncognitoWindow()
-    },
-    { type: 'separator' },
-    { label: '历史记录', click: () => openInternal('history') },
-    { label: '书签', click: () => openInternal('bookmarks') },
-    { label: '下载内容', click: () => openInternal('downloads') },
-    { label: '扩展程序', click: () => openInternal('extensions') },
-    { type: 'separator' },
-    { label: '密码与自动填充', click: () => openInternal('passwords') },
-    { label: '清除浏览数据…', click: () => openInternal('privacy') },
-    { type: 'separator' },
-    { label: '设置', click: () => openInternal('settings') },
-    { label: '主题与外观', click: () => openInternal('theme') },
-    { label: '快捷键', click: () => openInternal('shortcuts') },
-    {
-      label: '开发者工具',
-      accelerator: 'F12',
-      click: () => {
-        const tab = tabs && tabs.active
-        if (tab) tab.view.webContents.toggleDevTools()
-      }
-    },
-    {
-      label: '重新加载图标资源',
-      click: () => {
-        require('./icons').refresh()
-      }
-    },
-    { type: 'separator' },
-    {
-      label: '关于 Eggy',
-      click: () => openInternal('about')
-    },
-    { label: '退出', role: 'quit' }
-  ]
-
-  Menu.buildFromTemplate(template).popup({ window: win, x: Math.round(x), y: Math.round(y) })
+  const { items, handlers } = appMenuSpec()
+  const box = win && !win.isDestroyed() ? win.getContentBounds() : { x: 0, y: 0 }
+  panel.openMenu({
+    items,
+    handlers,
+    win,
+    x: box.x + (x || 0),
+    y: box.y + (y || 0),
+    width: clip(win)
+  })
 }
 
-module.exports = { buildPageContextMenu, showAppMenu }
+module.exports = { buildPageContextMenu, showAppMenu, appMenuSpec, panel }

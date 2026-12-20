@@ -68,6 +68,7 @@ async function boot() {
   initIncognitoSession()
   registerProtocol(api.handle)
   registerIpc()
+  require('./panel').register()
   attachShortcuts()
 
   // 命令行可以直接带一个网址，也支持 eggy://settings 这种内部页（调试和快捷方式都用得上）
@@ -86,8 +87,32 @@ async function boot() {
       const tabs = win.getTabs()
       try {
         if (w) await debug.capture(w.webContents, process.env.EGGY_SHOT)
+
+        // 自绘菜单截图（调试用：EGGY_SHOT_MENU=路径）
+        if (process.env.EGGY_SHOT_MENU && w) {
+          try {
+            require('./menu').showAppMenu(w, 40, 48)
+            await new Promise((r) => setTimeout(r, 800))
+            const { BrowserWindow } = require('electron')
+            const panelWin = BrowserWindow.getAllWindows().find((x) => x !== w && x.isVisible())
+            if (panelWin) await debug.capture(panelWin.webContents, process.env.EGGY_SHOT_MENU)
+            else console.log('[menu-shot] panel not found')
+          } catch (e) {
+            console.log('[menu-shot]', e.message)
+          }
+        }
+
         if (tabs && tabs.active) {
           const wc = tabs.active.view.webContents
+          // 截图前可以在页面里跑一段 JS（调试用：EGGY_EXEC="window.scrollTo(0,9999)"）
+          if (process.env.EGGY_EXEC) {
+            try {
+              await wc.executeJavaScript(process.env.EGGY_EXEC)
+              await new Promise((r) => setTimeout(r, 350))
+            } catch (e) {
+              console.log('[exec]', e.message)
+            }
+          }
           if (process.env.EGGY_SHOT_PAGE) {
             await debug.capture(wc, process.env.EGGY_SHOT_PAGE)
           }

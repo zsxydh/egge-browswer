@@ -43,10 +43,12 @@ function layout(r) {
   const [w, h] = rec.win.getContentSize()
   const max = rec.win.isMaximized() || rec.win.isFullScreen()
   const inset = max ? 0 : rec.tabs.inset
+  // sideWidth：纵向标签栏占掉的左侧宽度，内容层要跟着右移
+  const side = max ? 0 : Math.max(0, rec.sideWidth || 0)
   rec.tabs.layout({
-    x: inset,
+    x: inset + side,
     y: rec.chromeHeight,
-    width: Math.max(1, w - inset * 2),
+    width: Math.max(1, w - inset * 2 - side),
     height: Math.max(1, h - rec.chromeHeight - inset)
   })
 }
@@ -78,6 +80,11 @@ function scheduleState(r) {
     if (!rec.win || rec.win.isDestroyed()) return
     if (rec.win.webContents.isDestroyed()) return
     const snap = snapshot(rec)
+    // 窗口标题跟着当前标签页走（无边框窗口看不到，但任务栏、Alt+Tab、任务管理器都用它）
+    const active = rec.tabs ? rec.tabs.active : null
+    const name = (active && (active.title || active.display)) || '新标签页'
+    const title = rec.incognito ? 'Eggy 浏览器（无痕） - ' + name : 'Eggy 浏览器 - ' + name
+    if (rec.win.getTitle() !== title) rec.win.setTitle(title)
     if (debug.enabled) console.log('[state] send', rec.id, 'tabs=' + snap.tabs.length, 'active=' + snap.activeId)
     rec.win.webContents.send('ui:state', snap)
   }, 16)
@@ -150,6 +157,7 @@ function createWindow(opts = {}) {
     win,
     incognito,
     chromeHeight: 116,
+    sideWidth: 0,
     tabs: null,
     extensions: [],
     stateTimer: null,
@@ -253,12 +261,14 @@ function focusMain(argv) {
   if (urlArg && r.tabs) r.tabs.create({ url: urlArg, activate: true })
 }
 
-function setChromeHeight(h, wc) {
+function setChromeHeight(h, wc, side) {
   const rec = wc ? recordOf(wc) : current()
   if (!rec) return
   const next = Math.max(40, Math.round(h))
-  if (Math.abs(next - rec.chromeHeight) < 1) return
+  const nextSide = typeof side === 'number' ? Math.max(0, Math.round(side)) : rec.sideWidth || 0
+  if (Math.abs(next - rec.chromeHeight) < 1 && nextSide === (rec.sideWidth || 0)) return
   rec.chromeHeight = next
+  rec.sideWidth = nextSide
   layout(rec)
 }
 

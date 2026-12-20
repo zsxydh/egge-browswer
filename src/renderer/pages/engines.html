@@ -89,14 +89,14 @@
           current = id
           render()
         })
-        row.querySelector('[data-act="edit"]').addEventListener('click', () => {
-          const next = prompt(nameOf(id) + ' 的搜索地址', engines[id])
+        row.querySelector('[data-act="edit"]').addEventListener('click', async () => {
+          const next = await ui.prompt(nameOf(id) + ' 的搜索地址', engines[id], '修改搜索地址')
           if (!next) return
           engines[id] = next.trim()
           render()
         })
-        row.querySelector('[data-act="del"]').addEventListener('click', () => {
-          if (Object.keys(engines).length <= 1) return alert('至少留一个引擎')
+        row.querySelector('[data-act="del"]').addEventListener('click', async () => {
+          if (Object.keys(engines).length <= 1) return ui.alert('至少留一个引擎')
           delete engines[id]
           removed.push(id)
           if (current === id) current = Object.keys(engines)[0]
@@ -107,6 +107,7 @@
       const sel = $('default')
       sel.innerHTML = ids.map((id) => '<option value="' + esc(id) + '">' + esc(nameOf(id)) + '</option>').join('')
       sel.value = current
+      if (sel.__syncLabel) sel.__syncLabel()
     }
 
     ;(async () => {
@@ -125,8 +126,8 @@
     $('add').addEventListener('click', () => {
       const id = $('nId').value.trim().replace(/[^a-z0-9_-]/gi, '').toLowerCase()
       const tpl = $('nTpl').value.trim()
-      if (!id || !tpl) return alert('标识和地址都要填')
-      if (engines[id]) return alert('这个标识已经存在了')
+      if (!id || !tpl) return ui.alert('标识和地址都要填')
+      if (engines[id]) return ui.alert('这个标识已经存在了')
       engines[id] = tpl
       CN[id] = $('nName').value.trim() || id
       $('nId').value = ''

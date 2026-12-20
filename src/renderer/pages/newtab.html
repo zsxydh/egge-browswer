@@ -7,15 +7,13 @@
 </head>
 <body class="newtab">
   <div class="nt">
-    <div class="egg-mascot">
-      <div class="egg-blush l"></div>
-      <div class="egg-blush r"></div>
-      <div class="egg-mouth"></div>
+    <div class="mascot" id="mascot" title="点我一下">
+      <img id="mascotImg" src="/asset/mascot/egg-a.png" alt="" />
     </div>
     <h1 id="ntTitle">今天想去哪儿逛逛？</h1>
 
     <div class="searchbox">
-      <img src="/icon/search" alt="" />
+      <img src="/icon/plain/search" alt="" />
       <input id="q" placeholder="搜点什么，或者输个网址" autocomplete="off" spellcheck="false" />
     </div>
 
@@ -62,7 +60,34 @@
 
     function go(input) {
       const url = resolve(input)
-      if (url) location.href = url
+      if (url) leave(url)
+    }
+
+    // 离场动画：蛋仔跳走再换页
+    let leaving = false
+    function leave(url) {
+      if (leaving) return
+      leaving = true
+      const m = document.getElementById('mascot')
+      if (m) {
+        m.classList.add('bye')
+        setTimeout(() => {
+          location.href = url
+        }, 300)
+      } else {
+        location.href = url
+      }
+    }
+
+    // 点蛋仔：重新播一遍入场 + 抖一抖
+    const mascot = document.getElementById('mascot')
+    if (mascot) {
+      mascot.addEventListener('click', () => {
+        const img = document.getElementById('mascotImg')
+        img.style.animation = 'none'
+        void img.offsetWidth
+        img.style.animation = ''
+      })
     }
 
     q.addEventListener('keydown', (e) => {
@@ -79,7 +104,7 @@
       ico.textContent = letterOf(item.name)
       tile.querySelector('.lbl').textContent = item.name
       tile.addEventListener('click', () => {
-        location.href = item.url
+        leave(item.url)
       })
       grid.appendChild(tile)
     }
@@ -93,6 +118,8 @@
           if (theme.copy.newtabTitle) document.getElementById('ntTitle').textContent = theme.copy.newtabTitle
           if (theme.copy.searchPlaceholder) q.placeholder = theme.copy.searchPlaceholder
         }
+        const mascotId = (theme.home && theme.home.mascot) || 'egg-a'
+        document.getElementById('mascotImg').src = '/asset/mascot/' + mascotId + '.png'
       } catch (err) {}
       q.focus()
     })()

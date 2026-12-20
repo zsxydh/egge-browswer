@@ -47,6 +47,23 @@
       <div class="card">
         <div class="row">
           <div class="grow">
+            <div class="name">标签栏方向</div>
+            <div class="meta">纵向是左侧一整条侧栏，能塞下很多标签</div>
+          </div>
+          <select class="field" id="tabDir">
+            <option value="vertical">纵向（侧栏）</option>
+            <option value="horizontal">横向（顶部）</option>
+          </select>
+        </div>
+        <div class="row" id="sideRow">
+          <div class="grow">
+            <div class="name">侧栏宽度</div>
+            <div class="meta" id="sideMeta">216px</div>
+          </div>
+          <input type="range" id="sideW" min="150" max="320" step="2" />
+        </div>
+        <div class="row">
+          <div class="grow">
             <div class="name">窗口圆角</div>
             <div class="meta" id="rWinMeta">16px</div>
           </div>
@@ -81,6 +98,11 @@
             <div class="meta">标签加载呼吸、蛋仔弹跳、按钮回弹</div>
           </div>
           <button class="switch" id="swMotion"></button>
+        </div>
+        <div class="row" style="display: block">
+          <div class="name">主页蛋仔</div>
+          <div class="meta" style="margin-bottom: 10px">选一只放在新标签页，开页会跳进来，走的时候会跳走</div>
+          <div class="mascot-pick" id="mascotPick"></div>
         </div>
       </div>
     </div>
@@ -117,7 +139,25 @@
       $('rWinMeta').textContent = draft.radius.window + 'px'
       $('rInsetMeta').textContent = draft.window.inset + 'px'
       $('icon').value = draft.icon.prefer === 'color' ? 'color' : 'mono'
+      $('tabDir').value = draft.layout.tabs === 'vertical' ? 'vertical' : 'horizontal'
+      $('sideW').value = draft.layout.sidebarWidth || 216
+      $('sideMeta').textContent = (draft.layout.sidebarWidth || 216) + 'px'
+      $('sideRow').hidden = draft.layout.tabs !== 'vertical'
       $('swMotion').classList.toggle('on', motionOn)
+      // 自绘下拉/色块要跟着程序化改值同步，否则显示的还是旧值
+      ;['icon', 'tabDir'].forEach((k) => {
+        const el = $(k)
+        if (el && el.__syncLabel) el.__syncLabel()
+      })
+      ;['primary', 'pink', 'blue'].forEach((k) => {
+        const el = $(k)
+        if (el && el.__sync) el.__sync()
+      })
+      // 蛋仔选中态
+      const cur = (draft.home && draft.home.mascot) || 'egg-a'
+      document.querySelectorAll('.mascot-chip').forEach((b) => {
+        b.classList.toggle('on', b.dataset.id === cur)
+      })
       document.querySelectorAll('.swatch').forEach((b) => {
         b.classList.toggle('on', b.dataset.c.toLowerCase() === draft.color.primary.toLowerCase())
       })
@@ -130,7 +170,8 @@
         radius: { ...(theme.radius || {}) },
         window: { ...(theme.window || {}) },
         icon: { ...(theme.icon || {}) },
-        motion: { ...(theme.motion || {}) }
+        motion: { ...(theme.motion || {}) },
+        layout: { ...(theme.layout || {}) }
       }
       motionOn = theme.motion && theme.motion.enabled !== false
       $('primary').value = draft.color.primary || '#ffe168'
@@ -145,6 +186,14 @@
       })
       $('rInset').addEventListener('input', () => {
         draft.window.inset = Number($('rInset').value)
+        sync()
+      })
+      $('tabDir').addEventListener('change', () => {
+        draft.layout.tabs = $('tabDir').value
+        sync()
+      })
+      $('sideW').addEventListener('input', () => {
+        draft.layout.sidebarWidth = Number($('sideW').value)
         sync()
       })
       $('primary').addEventListener('input', () => {
@@ -180,6 +229,22 @@
         })
         box.appendChild(b)
       }
+
+      // 主页蛋仔选择
+      draft.home = draft.home || {}
+      const LIST = (theme.home && theme.home.list) || ['egg-a', 'egg-b', 'egg-c', 'egg-d']
+      const pick = $('mascotPick')
+      for (const id of LIST) {
+        const b = document.createElement('button')
+        b.className = 'mascot-chip'
+        b.dataset.id = id
+        b.innerHTML = '<img src="/asset/mascot/' + id + '.png" alt="" />'
+        b.addEventListener('click', () => {
+          draft.home.mascot = id
+          sync()
+        })
+        pick.appendChild(b)
+      }
       sync()
     })()
 
@@ -200,6 +265,8 @@
         radius: { window: draft.radius.window, card: draft.radius.card },
         window: { inset: draft.window.inset },
         icon: { prefer: $('icon').value },
+        layout: { tabs: draft.layout.tabs, sidebarWidth: draft.layout.sidebarWidth || 216 },
+        home: { mascot: (draft.home && draft.home.mascot) || 'egg-a' },
         motion: { enabled: motionOn }
       })
       const b = $('save')

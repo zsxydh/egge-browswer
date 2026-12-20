@@ -75,7 +75,7 @@
     document.getElementById('install').addEventListener('click', async () => {
       const res = await apiPost('extensions/install', {})
       if (res && res.ok) load()
-      else if (res && res.error) alert(res.error)
+      else if (res && res.error) ui.alert(res.error)
     })
 
     document.getElementById('openDir').addEventListener('click', () => {
