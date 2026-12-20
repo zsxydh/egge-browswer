@@ -403,6 +403,14 @@ window.initMascot = function (mascotId) {
   if (!box || !img) return
   const id = mascotId || 'egg-a'
 
+  // 浮动层包住图片：浮动归内层，悬停抬起归外层，互不打架
+  if (!img.parentElement.classList.contains('mascot-float')) {
+    const float = document.createElement('div')
+    float.className = 'mascot-float'
+    box.insertBefore(float, img)
+    float.appendChild(img)
+  }
+
   // 气泡
   let say = box.querySelector('.mascot-say')
   if (!say) {
@@ -449,7 +457,11 @@ window.initMascot = function (mascotId) {
   box.addEventListener('click', () => {
     if (busy) return
     busy = true
-    box.classList.add('act')
+    // 两种动作随机：原地弹跳 / 转一圈
+    const actClass = Math.random() < 0.5 ? 'act' : 'act2'
+    box.classList.remove('act', 'act2')
+    void box.offsetWidth
+    box.classList.add(actClass)
     say.textContent = MASCOT_LINES[Math.floor(Math.random() * MASCOT_LINES.length)]
     // 贴近页面顶端时气泡翻到下面
     const boxTop = box.getBoundingClientRect().top
@@ -468,9 +480,9 @@ window.initMascot = function (mascotId) {
     }
 
     setTimeout(() => {
-      box.classList.remove('act')
+      box.classList.remove('act', 'act2')
       busy = false
-    }, 760)
+    }, 900)
   })
 }
 

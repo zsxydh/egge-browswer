@@ -467,6 +467,7 @@ api.onState((s) => {
   document.body.classList.toggle('maximized', !!s.maximized)
   el.maxBtn && setMaxGlyph(s.maximized)
   el.starIcon.src = s.bookmarked ? '/icon/star-filled' : '/icon/star'
+  if (el.starBtn) el.starBtn.classList.toggle('on', !!s.bookmarked)
 
   renderTabs(s.tabs, s.activeId)
 

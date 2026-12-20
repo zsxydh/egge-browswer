@@ -534,6 +534,39 @@ body.incognito .frame {
   opacity: 0.55;
 }
 
+/* 收藏键放进地址框里，右侧贴着输入框边缘 */
+.star-in {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  margin: 0 -6px 0 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  transition: background 140ms ease, transform 140ms var(--spring);
+}
+
+.star-in img {
+  width: 15px;
+  height: 15px;
+  opacity: 0.62;
+  transition: opacity 140ms ease;
+}
+
+.star-in:hover {
+  background: rgba(245, 180, 24, 0.16);
+  transform: translateY(-1px);
+}
+
+.star-in:hover img,
+.star-in.on img {
+  opacity: 1;
+}
+
 #addr {
   flex: 1;
   border: 0;
@@ -855,15 +888,6 @@ body.vertical .tabs {
   padding: 2px;
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 6px, #000 calc(100% - 6px), transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0, #000 6px, #000 calc(100% - 6px), transparent 100%);
-}
-
-body.vertical .tabs::-webkit-scrollbar {
-  width: 6px;
-}
-
-body.vertical .tabs::-webkit-scrollbar-thumb {
-  background: rgba(154, 143, 134, 0.32);
-  border-radius: 3px;
 }
 
 body.vertical .tab {
