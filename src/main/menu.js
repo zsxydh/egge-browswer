@@ -23,7 +23,10 @@ function buildPageContextMenu(tab, params) {
     handlers.push(fn)
   }
   const sep = () => {
-    if (items.length && items[items.length - 1].type !== 'separator') items.push({ type: 'separator' })
+    if (items.length && items[items.length - 1].type !== 'separator') {
+      items.push({ type: 'separator' })
+      handlers.push(null) // 占位，保证 items 和 handlers 下标一一对应
+    }
   }
 
   if (params.linkURL) {
@@ -103,7 +106,10 @@ function appMenuSpec() {
     handlers.push(fn)
   }
   const sep = () => {
-    if (items.length && items[items.length - 1].type !== 'separator') items.push({ type: 'separator' })
+    if (items.length && items[items.length - 1].type !== 'separator') {
+      items.push({ type: 'separator' })
+      handlers.push(null) // 占位，保证 items 和 handlers 下标一一对应
+    }
   }
 
   add({ label: '新建标签页', accel: 'Ctrl+T', icon: '/icon/newtab' }, () => tabs && tabs.create({}))
@@ -128,7 +134,10 @@ function appMenuSpec() {
     const tab = tabs && tabs.active
     if (tab) tab.view.webContents.toggleDevTools()
   })
-  add({ label: '刷新图标资源', icon: '/icon/reload' }, () => require('./icons').refresh())
+  add({ label: '刷新图标资源', icon: '/icon/reload' }, () => {
+    require('./icons').refresh()
+    m.reloadAllUi()
+  })
   sep()
   add({ label: '关于 Eggy', icon: '/icon/egg' }, () => m.openInternal('about'))
   add({ label: '退出', danger: true }, () => require('electron').app.quit())

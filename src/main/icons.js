@@ -171,6 +171,22 @@ const PATHS = {
 }
 
 function fallbackSvg(name) {
+  const inner = (PATHS[name] || PATHS.globe).replace(/fill="#4A3F35"/g, 'fill="#FFFFFF"')
+  // 图标包里没有的用途（锁/齿轮/键盘/调色板等）也用同样的 3D 圆片底，
+  // 不然菜单里一半彩色圆片、一半线稿，看着像图标坏了。
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs><radialGradient id="chip" cx="34%" cy="26%" r="80%">
+    <stop offset="0" stop-color="#FFD86B"/><stop offset="0.55" stop-color="#FBB63C"/><stop offset="1" stop-color="#EF9C22"/>
+  </radialGradient></defs>
+  <circle cx="32" cy="32" r="31" fill="url(#chip)"/>
+  <circle cx="32" cy="32" r="29" fill="none" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="2"/>
+  <ellipse cx="24" cy="18" rx="11" ry="6" fill="#FFFFFF" opacity="0.28"/>
+  <g transform="translate(14 14) scale(1.5)" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${inner}</g>
+</svg>`
+}
+
+// 小尺寸位置（地址栏锁、查找栏箭头、标签叉）用的纯线稿，跟随深棕描边
+function plainSvg(name) {
   const inner = PATHS[name] || PATHS.globe
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#4A3F35" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`
 }
@@ -189,4 +205,4 @@ function logoSvg() {
 </svg>`
 }
 
-module.exports = { ASSETS, UI_DIR, getIconPath, fallbackSvg, logoSvg, refresh }
+module.exports = { ASSETS, UI_DIR, getIconPath, fallbackSvg, plainSvg, logoSvg, refresh }

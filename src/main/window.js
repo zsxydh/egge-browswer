@@ -239,13 +239,31 @@ function createIncognitoWindow(startUrl) {
 function openInternal(name, rec) {
   const r = rec || current()
   if (!r || !r.tabs) return
-  const url = name === 'newtab' ? 'eggy://newtab' : 'eggy://' + name
-  const exist = r.tabs.tabs.find((t) => t.url === url)
+  const url = 'eggy://' + (name === 'newtab' ? 'newtab' : name) + '/'
+  const exist = r.tabs.tabs.find((t) => t.url === url || t.url === url.slice(0, -1))
   if (exist) {
     r.tabs.activate(exist.id)
     return
   }
   r.tabs.create({ url, activate: true })
+}
+
+// 图标换了之后让外壳和内部页重新加载一遍（相当于热刷新）
+function reloadAllUi() {
+  for (const rec of records.values()) {
+    if (!rec || !rec.win || rec.win.isDestroyed()) continue
+    try {
+      rec.win.webContents.reload()
+    } catch {}
+    if (!rec.tabs) continue
+    for (const t of rec.tabs.tabs) {
+      if (t && t.url && t.url.startsWith('eggy://')) {
+        try {
+          t.view.webContents.reload()
+        } catch {}
+      }
+    }
+  }
 }
 
 function focusMain(argv) {
@@ -369,6 +387,7 @@ module.exports = {
   current,
   recordOf,
   openInternal,
+  reloadAllUi,
   focusMain,
   layout,
   setChromeHeight,

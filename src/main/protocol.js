@@ -108,7 +108,7 @@ function makeHandler(api) {
           })
         }
         if (plain) {
-          return new Response(icons.fallbackSvg(name), {
+          return new Response(icons.plainSvg(name), {
             headers: { 'content-type': 'image/svg+xml', 'cache-control': 'no-store' }
           })
         }
@@ -132,6 +132,15 @@ function makeHandler(api) {
 
       // eggy://newtab / eggy://settings 之类：内部页面
       const rel = p === '/' || p === '' ? '/' + host + '.html' : p
+
+      // 页内链接写成 /about.html 时会被解析成 eggy://<当前host>/about.html，
+      // 不去纠正的话地址栏会越叠越长（比如 eggy://passwords/settings.html）。
+      // 这里统一跳到规范地址 eggy://about/
+      const m = /^\/([A-Za-z0-9_-]+)\.html$/.exec(rel)
+      if (m && m[1].toLowerCase() !== host) {
+        return Response.redirect('eggy://' + m[1].toLowerCase() + '/', 302)
+      }
+
       const target = safeJoin(PAGES, rel)
       return target ? fileResponse(target) : new Response('Forbidden', { status: 403 })
     } catch (e) {
