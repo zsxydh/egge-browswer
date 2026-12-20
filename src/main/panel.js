@@ -11,6 +11,7 @@ const PANEL_W = 236
 const PAD = 8
 
 let panel = null
+let panelReady = null
 let handlers = null
 let items = null
 
@@ -27,8 +28,8 @@ function isOpen() {
 function closePanel() {
   handlers = null
   items = null
-  if (panel && !panel.isDestroyed()) panel.close()
-  panel = null
+  // 窗口留着不销毁，下次弹出来就没有创建+首屏渲染的延迟
+  if (panel && !panel.isDestroyed() && panel.isVisible()) panel.hide()
 }
 
 function clampToWorkArea(x, y, w, h, win) {
@@ -51,27 +52,11 @@ function clampToWorkArea(x, y, w, h, win) {
   return { x: Math.round(x), y: Math.round(y) }
 }
 
-function openMenu(opts) {
-  const list = (opts && opts.items) || []
-  if (!list.length) return null
-  closePanel()
-
-  const win = opts.win && !opts.win.isDestroyed() ? opts.win : null
-  const width = opts.width || PANEL_W
-  const height = estimateHeight(list)
-  // 窗口是「卡片 + 一圈透明边」，所以整体尺寸和位置都要往外撑 PAD
-  const winW = width + PAD * 2
-  const winH = height + PAD * 2
-  const at = clampToWorkArea((opts.x || 0) - PAD, (opts.y || 0) - PAD, winW, winH, win)
-
-  items = list
-  handlers = opts.handlers || []
-
+function ensurePanel(win) {
+  if (panel && !panel.isDestroyed()) return panelReady
   panel = new BrowserWindow({
-    width: winW,
-    height: winH,
-    x: at.x,
-    y: at.y,
+    width: PANEL_W + PAD * 2,
+    height: 200,
     frame: false,
     transparent: true,
     backgroundColor: '#00000000',
@@ -95,29 +80,55 @@ function openMenu(opts) {
     }
   })
 
-  panel.loadURL('eggy://app/panel/panel.html')
-  if (debug.enabled) console.log('[panel] open', list.length, 'items at', at.x, at.y, width + 'x' + height)
-  panel.webContents.once('did-finish-load', () => {
-    if (!panel || panel.isDestroyed()) return
-    panel.webContents.send('panel:items', { items, width })
-    panel.show()
-    panel.focus()
-    panel.webContents.focus()
-    if (debug.enabled) console.log('[panel] shown, visible=' + panel.isVisible())
+  panelReady = new Promise((resolve) => {
+    panel.webContents.once('did-finish-load', () => resolve(panel))
+    panel.loadURL('eggy://app/panel/panel.html')
   })
-  panel.webContents.on('did-fail-load', (e, code, desc, url) => {
-    console.error('[panel] load failed', code, desc, url)
-  })
+
   panel.on('blur', () => {
     if (debug.enabled) console.log('[panel] blur → close')
     if (panel && !panel.isDestroyed()) closePanel()
   })
   panel.on('closed', () => {
     panel = null
+    panelReady = null
     handlers = null
     items = null
   })
-  return panel
+  return panelReady
+}
+
+function openMenu(opts) {
+  const list = (opts && opts.items) || []
+  if (!list.length) return null
+
+  const win = opts.win && !opts.win.isDestroyed() ? opts.win : null
+  const width = opts.width || PANEL_W
+  const height = estimateHeight(list)
+  // 窗口是「卡片 + 一圈透明边」，所以整体尺寸和位置都要往外撑 PAD
+  const winW = width + PAD * 2
+  const winH = height + PAD * 2
+  const at = clampToWorkArea((opts.x || 0) - PAD, (opts.y || 0) - PAD, winW, winH, win)
+
+  items = list
+  handlers = opts.handlers || []
+
+  return ensurePanel(win).then((p) => {
+    if (!p || p.isDestroyed()) return null
+    if (win && p.getParentWindow() !== win) {
+      try {
+        p.setParentWindow(win)
+      } catch {}
+    }
+    p.setBounds({ x: at.x, y: at.y, width: winW, height: winH })
+    p.webContents.send('panel:items', { items, width })
+    p.show()
+    p.focus()
+    p.webContents.focus()
+    if (debug.enabled) console.log('[panel] open', list.length, 'items at', at.x, at.y, width + 'x' + height)
+    if (debug.enabled) console.log('[panel] shown, visible=' + p.isVisible())
+    return p
+  })
 }
 
 let wired = false

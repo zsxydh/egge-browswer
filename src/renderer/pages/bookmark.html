@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>收个书签</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: transparent;
+        font-family: 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;
+        color: #4a3f35;
+        user-select: none;
+      }
+      /* 外层留 8px 透明边，圆角在卡片上裁，边缘没有硬色差 */
+      .wrap {
+        position: absolute;
+        inset: 8px;
+        background: #fffdf5;
+        border: 1px solid rgba(240, 230, 210, 0.95);
+        border-radius: 16px;
+        padding: 16px 18px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        animation: pop 130ms cubic-bezier(0.22, 1.3, 0.4, 1) both;
+      }
+      @keyframes pop {
+        0% {
+          opacity: 0;
+          transform: translateY(-6px) scale(0.97);
+        }
+        100% {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13.5px;
+        font-weight: 700;
+      }
+      .head img {
+        width: 18px;
+        height: 18px;
+        border-radius: 5px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12.5px;
+        color: #7d7167;
+      }
+      .row input {
+        flex: 1;
+        height: 32px;
+        padding: 0 10px;
+        font-size: 13px;
+        color: #4a3f35;
+        border: 1px solid #f0e6d2;
+        border-radius: 10px;
+        background: #fff;
+        outline: none;
+      }
+      .row input:focus {
+        border-color: #f5c518;
+        box-shadow: 0 0 0 3px rgba(245, 197, 24, 0.18);
+      }
+      .actions {
+        margin-top: auto;
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+      button {
+        height: 32px;
+        padding: 0 16px;
+        font-size: 13px;
+        font-weight: 600;
+        border-radius: 10px;
+        border: 1px solid #f0e6d2;
+        background: #fff;
+        color: #4a3f35;
+        cursor: pointer;
+        transition: transform 120ms cubic-bezier(0.34, 1.56, 0.64, 1), background 120ms ease;
+      }
+      button:hover {
+        transform: translateY(-1px);
+      }
+      button.primary {
+        background: #ffe168;
+        border-color: #f5c518;
+      }
+      button.primary:hover {
+        background: #ffd93a;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="head"><img id="fav" alt="" /><span id="host">收个书签</span></div>
+      <div class="row"><span>名称</span><input id="name" spellcheck="false" /></div>
+      <div class="row"><span>文件夹</span><input id="folder" value="书签栏" spellcheck="false" /></div>
+      <div class="actions">
+        <button id="cancel">取消</button>
+        <button id="save" class="primary">完成</button>
+      </div>
+    </div>
+    <script>
+      const api = window.eggy
+      const q = new URLSearchParams(location.search)
+      const url = q.get('url') || ''
+      const title = q.get('title') || url
+      const favicon = q.get('favicon') || ''
+
+      const nameEl = document.getElementById('name')
+      const hello = document.getElementById('host')
+      const fav = document.getElementById('fav')
+      nameEl.value = title
+      try {
+        hello.textContent = new URL(url).hostname || '收个书签'
+      } catch (e) {
+        hello.textContent = '收个书签'
+      }
+      if (favicon) fav.src = favicon
+      else fav.style.display = 'none'
+
+      const close = () => api.action('dialog.close')
+      document.getElementById('cancel').addEventListener('click', close)
+      document.getElementById('save').addEventListener('click', async () => {
+        await api.action('bookmark.save', { url, title: nameEl.value.trim() || title, favicon })
+        close()
+      })
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') close()
+        if (e.key === 'Enter') document.getElementById('save').click()
+      })
+      nameEl.focus()
+      nameEl.select()
+    </script>
+  </body>
+</html>

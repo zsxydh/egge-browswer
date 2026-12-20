@@ -14,6 +14,7 @@ function build() {
       'data:image/png;base64,' + fs.readFileSync(path.join(dir, f)).toString('base64')
     css = base
       .replace('var(--eggy-fish, none)', `url("${dataUrl('fish.png')}")`)
+      .replace('var(--eggy-fish-h, none)', `url("${dataUrl('fish-h.png')}")`)
       .replace(/var\(--eggy-egg-up, none\)/g, `url("${dataUrl('egg-up.png')}")`)
       .replace(/var\(--eggy-egg-down, none\)/g, `url("${dataUrl('egg-down.png')}")`)
   } catch (e) {

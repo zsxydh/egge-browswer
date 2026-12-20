@@ -82,6 +82,33 @@ body.maximized .frame {
   display: flex;
   align-items: stretch;
   padding-left: 6px;
+  -webkit-app-region: drag;
+}
+
+/* 整条顶栏 + 工具栏空白处都能拖窗口，按钮/输入框自己挖掉 */
+.toolbar {
+  -webkit-app-region: drag;
+}
+
+.navbtns,
+.ibtn,
+.addr,
+.extbar,
+.star-in,
+.wchip,
+.tabs,
+.tab,
+.tab-new,
+.findbar,
+.bookmarks {
+  -webkit-app-region: no-drag;
+}
+
+/* 最大化之后不该再能拖 */
+body.maximized .titlebar,
+body.maximized .toolbar,
+body.maximized .tabstrip {
+  -webkit-app-region: no-drag;
 }
 
 .tabstrip {
@@ -222,7 +249,7 @@ body.maximized .frame {
   flex: 0 0 28px;
   border: 0;
   border-radius: 50%;
-  background: transparent;
+  background: rgba(255, 225, 104, 0.55);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -231,7 +258,7 @@ body.maximized .frame {
 }
 
 .tab-new:hover {
-  background: rgba(255, 255, 255, 0.9);
+  background: var(--primary);
   transform: scale(var(--hover)) rotate(90deg);
 }
 
@@ -507,9 +534,11 @@ body.incognito .frame {
   height: 12px;
 }
 
+/* 不编辑时：输入框由内容撑宽（field-sizing），外框跟着收缩成一小坨 */
 .addr {
-  flex: 1;
-  min-width: 120px;
+  flex: 0 0 auto;
+  width: fit-content;
+  max-width: 100%;
   height: 32px;
   display: flex;
   align-items: center;
@@ -519,6 +548,27 @@ body.incognito .frame {
   background: var(--surface);
   border: 1px solid var(--line);
   transition: box-shadow 160ms ease, border-color 160ms ease, transform 160ms var(--spring);
+}
+
+/* 点进去才展开成整条 */
+.addr.wide {
+  flex: 1 1 auto;
+  width: auto;
+  border-color: var(--primaryDeep);
+}
+
+#addr {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 46px;
+  field-sizing: content;
+  transition: width 120ms ease;
+}
+
+.addr.wide #addr {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 120px;
 }
 
 .addr:focus-within {
@@ -568,15 +618,22 @@ body.incognito .frame {
 }
 
 #addr {
-  flex: 1;
+  flex: 0 0 auto;
   border: 0;
   outline: none;
   background: transparent;
   font-size: 13px;
   color: var(--text);
   font-family: inherit;
+  text-align: left;
   user-select: text;
   -webkit-user-select: text;
+}
+
+.addr.wide #addr {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 120px;
 }
 
 #addr::placeholder {

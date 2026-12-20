@@ -141,6 +141,7 @@ function createWindow(opts = {}) {
     backgroundColor: '#00000000',
     show: false,
     hasShadow: false,
+    icon: path.join(__dirname, '..', '..', 'assets', 'brand', 'eggy.png'),
     title: incognito ? 'Eggy · 无痕' : 'Eggy',
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload', 'shell.js'),
@@ -176,6 +177,20 @@ function createWindow(opts = {}) {
   rec.tabs.changed = () => scheduleState(rec)
 
   win.once('ready-to-show', () => {
+    // 自动化测试（截图/执行 JS）时把窗口挪到屏幕外面、只 showInactive：
+    // 不抢焦点也不挡人，但窗口算"可见"，WebContentsView 才能截到图
+    const testing = !!(
+      process.env.EGGY_SHOT ||
+      process.env.EGGY_SHOT_PAGE ||
+      process.env.EGGY_SHOT_MENU ||
+      process.env.EGGY_EXEC_SHELL
+    )
+    if (testing) {
+      const b = win.getBounds()
+      win.setBounds({ x: -4000, y: 60, width: b.width, height: b.height })
+      win.showInactive()
+      return
+    }
     win.show()
     if (!incognito && saved.maximized) win.maximize()
   })

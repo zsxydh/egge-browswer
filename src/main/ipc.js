@@ -147,6 +147,25 @@ const ACTIONS = {
     if (!tab) return false
     return bookmarks.toggle({ url: tab.url, title: tab.title, favicon: tab.favicon })
   },
+  'bookmark.dialog': () => {
+    const tab = activeTab()
+    if (!tab) return false
+    require('./dialog').openBookmark(win.getMainWindow(), {
+      url: tab.url,
+      title: tab.title,
+      favicon: tab.favicon
+    })
+    return true
+  },
+  'bookmark.save': (p) => {
+    if (!p || !p.url) return false
+    bookmarks.add({ url: p.url, title: p.title, favicon: p.favicon })
+    win.scheduleState()
+    return true
+  },
+  'dialog.close': () => {
+    require('./dialog').closeDialog()
+  },
   'bookmark.remove': (p) => {
     if (p && p.id) bookmarks.remove(p.id)
     win.scheduleState()

@@ -31,6 +31,13 @@
   border-radius: 11px;
 }
 
+/* 横向滚动条：同一张咸鱼转 90°，横向拉满 */
+::-webkit-scrollbar-thumb:horizontal {
+  background-image: var(--eggy-fish-h, none);
+  background-size: 100% 100%;
+  min-width: 44px;
+}
+
 ::-webkit-scrollbar-thumb:active {
   background-color: rgba(245, 180, 24, 0.38);
   border-radius: 11px;

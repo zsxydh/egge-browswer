@@ -188,9 +188,31 @@ function renderTabs(tabs, activeId) {
 }
 
 /* ---------------- 地址栏 ---------------- */
+const measCtx = document.createElement('canvas').getContext('2d')
+
+// 不编辑时只露域名；输入框宽度交给 CSS 的 field-sizing 跟内容走，点了才展开
+function prettyUrl(url) {
+  if (!url) return ''
+  if (url.startsWith('eggy://')) {
+    const host = url.slice(7).split('/')[0]
+    return host ? 'eggy://' + host : 'eggy://'
+  }
+  try {
+    const u = new URL(url)
+    return u.hostname.replace(/^www\./, '')
+  } catch (e) {
+    return url
+  }
+}
+
 function syncAddr(tab) {
-  const text = tab ? tab.display || '' : ''
-  if (!addrEditing) el.addr.value = text
+  if (addrEditing) {
+    if (tab && tab.url && !el.addr.value) el.addr.value = tab.url
+  } else {
+    el.addr.value = prettyUrl(tab ? tab.url : '')
+    el.addrWrap.classList.remove('wide')
+  }
+  const text = tab ? tab.url || '' : ''
   if (!text) {
     el.secIcon.src = '/icon/plain/globe'
     return
@@ -202,6 +224,9 @@ function syncAddr(tab) {
 
 el.addr.addEventListener('focus', () => {
   addrEditing = true
+  const tab = state && state.tabs.find((t) => t.id === state.activeId)
+  if (tab && tab.url) el.addr.value = tab.url
+  el.addrWrap.classList.add('wide')
   el.addr.select()
 })
 
@@ -525,7 +550,7 @@ document.querySelectorAll('[data-nav]').forEach((btn) => {
 el.tabNew.addEventListener('click', () => api.action('tab.create', {}))
 
 el.starBtn.addEventListener('click', async () => {
-  await api.action('bookmark.toggle')
+  await api.action('bookmark.dialog')
 })
 
 el.menuBtn.addEventListener('click', () => {
