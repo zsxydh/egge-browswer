@@ -1,7 +1,7 @@
 {
   "name": "eggy",
   "productName": "Eggy",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Eggy Browser - a Chromium shell you can restyle",
   "main": "src/main/index.js",
   "author": "zhangky12378",
