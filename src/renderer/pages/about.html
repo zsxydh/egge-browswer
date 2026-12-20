@@ -104,30 +104,28 @@
     })()
 
     $('check').addEventListener('click', async () => {
+      const btn = $('check')
+      btn.disabled = true
       $('upName').textContent = '正在检查…'
       $('upMeta').textContent = ''
       try {
-        const ctl = new AbortController()
-        const timer = setTimeout(() => ctl.abort(), 8000)
-        const res = await fetch('https://api.github.com/repos/zsxydh/egge-browswer/releases/latest', {
-          signal: ctl.signal,
-          headers: { accept: 'application/vnd.github+json' }
-        })
-        clearTimeout(timer)
-        if (res.status === 404) {
+        const res = await apiPost('update/check', {})
+        if (res.ok) {
+          const same = res.latest === about.app
+          $('upName').textContent = same ? '已经是最新版 ' + res.latest : '发现新版本 ' + res.latest
+          $('upMeta').textContent = res.publishedAt ? '发布于 ' + fmtDate(Date.parse(res.publishedAt)) : ''
+        } else if (res.reason === 'no-release') {
           $('upName').textContent = '还没有发布版本'
           $('upMeta').textContent = '去仓库的 Actions 里跑一次带 tag 的构建就会出 Release'
-          return
+        } else {
+          $('upName').textContent = '检查失败'
+          $('upMeta').textContent = (res.reason === 'timeout' ? '请求超时' : res.reason) + '，可能是网络连不上 GitHub'
         }
-        if (!res.ok) throw new Error('HTTP ' + res.status)
-        const rel = await res.json()
-        const latest = String(rel.tag_name || '').replace(/^v/, '')
-        const same = latest === about.app
-        $('upName').textContent = same ? '已经是最新版 ' + latest : '发现新版本 ' + latest
-        $('upMeta').textContent = rel.published_at ? '发布于 ' + fmtDate(Date.parse(rel.published_at)) : ''
       } catch (e) {
         $('upName').textContent = '检查失败'
-        $('upMeta').textContent = (e && e.name === 'AbortError' ? '请求超时' : e.message) + '，可能连不上 GitHub'
+        $('upMeta').textContent = (e && e.message) || '未知错误'
+      } finally {
+        btn.disabled = false
       }
     })
 

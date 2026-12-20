@@ -43,8 +43,8 @@ function layout(r) {
   const [w, h] = rec.win.getContentSize()
   const max = rec.win.isMaximized() || rec.win.isFullScreen()
   const inset = max ? 0 : rec.tabs.inset
-  // sideWidth：纵向标签栏占掉的左侧宽度，内容层要跟着右移
-  const side = max ? 0 : Math.max(0, rec.sideWidth || 0)
+  // sideWidth：纵向标签栏占掉的左侧宽度，内容层要跟着右移（最大化时侧栏还在，不能归零）
+  const side = Math.max(0, rec.sideWidth || 0)
   rec.tabs.layout({
     x: inset + side,
     y: rec.chromeHeight,

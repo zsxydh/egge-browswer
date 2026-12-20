@@ -86,6 +86,10 @@ async function boot() {
       const w = win.getMainWindow()
       const tabs = win.getTabs()
       try {
+        if (w && process.env.EGGY_MAX) {
+          w.maximize()
+          await new Promise((r) => setTimeout(r, 700))
+        }
         if (w) await debug.capture(w.webContents, process.env.EGGY_SHOT)
 
         // 自绘菜单截图（调试用：EGGY_SHOT_MENU=路径）

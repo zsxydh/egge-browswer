@@ -28,6 +28,44 @@ async function readBody(req) {
   }
 }
 
+// 检查更新走主进程：渲染进程直接 fetch api.github.com 会被 CORS 拦掉，看起来就像按钮没反应
+const https = require('https')
+const REPO_RELEASES = 'https://api.github.com/repos/zsxydh/egge-browswer/releases/latest'
+
+function checkUpdate() {
+  return new Promise((resolve) => {
+    const req = https.get(
+      REPO_RELEASES,
+      { headers: { 'user-agent': 'Eggy', accept: 'application/vnd.github+json' }, timeout: 7000 },
+      (r) => {
+        let buf = ''
+        r.on('data', (d) => (buf += d))
+        r.on('end', () => {
+          if (r.statusCode === 404) return resolve({ ok: false, reason: 'no-release' })
+          if (r.statusCode !== 200) return resolve({ ok: false, reason: 'HTTP ' + r.statusCode })
+          try {
+            const j = JSON.parse(buf)
+            resolve({
+              ok: true,
+              latest: String(j.tag_name || '').replace(/^v/, ''),
+              publishedAt: j.published_at || null,
+              url: j.html_url || null
+            })
+          } catch {
+            resolve({ ok: false, reason: '返回内容解析失败' })
+          }
+        })
+        r.on('error', (e) => resolve({ ok: false, reason: e.message }))
+      }
+    )
+    req.on('timeout', () => {
+      req.destroy()
+      resolve({ ok: false, reason: 'timeout' })
+    })
+    req.on('error', (e) => resolve({ ok: false, reason: e.code || e.message }))
+  })
+}
+
 async function handle(route, url, request) {
   const q = url.searchParams
   const body = request.method === 'POST' ? await readBody(request) : {}
@@ -300,6 +338,9 @@ async function handle(route, url, request) {
       if (body.path) shell.openPath(body.path)
       return json({ ok: true })
     }
+
+    case 'update/check':
+      return json(await checkUpdate())
 
     default:
       return json({ error: 'unknown route: ' + route }, 404)
