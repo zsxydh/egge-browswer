@@ -16,7 +16,7 @@ function isOpen() {
 function openBookmark(win, info) {
   closeDialog()
   const W = 420
-  const H = 236
+  const H = 258
   let x
   let y
   try {
@@ -57,7 +57,9 @@ function openBookmark(win, info) {
   const q =
     '?url=' + encodeURIComponent((info && info.url) || '') +
     '&title=' + encodeURIComponent((info && info.title) || '') +
-    '&favicon=' + encodeURIComponent((info && info.favicon) || '')
+    '&favicon=' + encodeURIComponent((info && info.favicon) || '') +
+    '&folder=' + encodeURIComponent((info && info.folder) || '书签栏') +
+    '&folders=' + encodeURIComponent(JSON.stringify((info && info.folders) || ['书签栏']))
   dlg.loadURL('eggy://bookmark/' + q)
   dlg.once('ready-to-show', () => {
     if (!dlg || dlg.isDestroyed()) return

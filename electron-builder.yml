@@ -11,16 +11,13 @@ files:
   - package.json
 asar: true
 compression: maximum
+artifactName: ${productName}-${version}-${arch}.${ext}
 win:
   icon: build/icon.png
   target:
     - target: nsis
       arch:
         - x64
-    - target: zip
-      arch:
-        - x64
-  artifactName: ${productName}-${version}-${arch}.${ext}
 nsis:
   oneClick: false
   perMachine: false
@@ -30,4 +27,17 @@ nsis:
   createStartMenuShortcut: true
   shortcutName: Eggy
   deleteAppDataOnUninstall: false
+linux:
+  icon: build/icon.png
+  category: Network
+  maintainer: zhangky12378 <zsxydh@users.noreply.github.com>
+  synopsis: Eggy 蛋仔主题浏览器
+  description: 基于 Electron 的蛋仔派对主题浏览器，外壳自绘、内核不动。
+  target:
+    - target: AppImage
+      arch:
+        - x64
+    - target: deb
+      arch:
+        - x64
 publish: null

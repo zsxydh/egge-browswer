@@ -1,7 +1,7 @@
 {
   "name": "eggy",
   "productName": "Eggy",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Eggy Browser - a Chromium shell you can restyle",
   "main": "src/main/index.js",
   "author": "zhangky12378",
@@ -12,6 +12,7 @@
     "start": "electron .",
     "pack": "electron-builder --dir",
     "dist": "electron-builder --win",
+    "dist:linux": "electron-builder --linux AppImage deb --x64",
     "icons": "electron tools/build-icons.js"
   },
   "devDependencies": {

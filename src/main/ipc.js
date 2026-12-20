@@ -153,13 +153,15 @@ const ACTIONS = {
     require('./dialog').openBookmark(win.getMainWindow(), {
       url: tab.url,
       title: tab.title,
-      favicon: tab.favicon
+      favicon: tab.favicon,
+      folders: bookmarks.folders(),
+      folder: bookmarks.DEFAULT_FOLDER
     })
     return true
   },
   'bookmark.save': (p) => {
     if (!p || !p.url) return false
-    bookmarks.add({ url: p.url, title: p.title, favicon: p.favicon })
+    bookmarks.add({ url: p.url, title: p.title, favicon: p.favicon, folder: p.folder })
     win.scheduleState()
     return true
   },

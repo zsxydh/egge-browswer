@@ -25,15 +25,30 @@ function has(url) {
   return items.some((b) => b.url === url)
 }
 
-function add({ url, title, favicon }) {
+const DEFAULT_FOLDER = '书签栏'
+
+function folders() {
+  const set = new Set([DEFAULT_FOLDER])
+  for (const b of items) if (b.folder) set.add(b.folder)
+  return [...set]
+}
+
+function add({ url, title, favicon, folder }) {
   if (!url || url.startsWith('eggy://')) return null
   const exist = items.find((b) => b.url === url)
-  if (exist) return exist
+  if (exist) {
+    if (folder && exist.folder !== folder) {
+      exist.folder = folder
+      save()
+    }
+    return exist
+  }
   const item = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     url,
     title: title || url,
     favicon: favicon || null,
+    folder: folder || DEFAULT_FOLDER,
     added: Date.now()
   }
   items.push(item)
@@ -101,4 +116,4 @@ function flush() {
   }
 }
 
-module.exports = { load, list, has, add, remove, removeByUrl, toggle, reorder, flush }
+module.exports = { load, list, has, add, remove, removeByUrl, toggle, reorder, flush, folders, DEFAULT_FOLDER }

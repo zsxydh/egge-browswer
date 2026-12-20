@@ -104,6 +104,14 @@ async function boot() {
             console.log('[shell-exec]', JSON.stringify(r), 'visiblePanels=' + extra)
             if (process.env.EGGY_SHOT_EXTRA && extra) {
               const t = BrowserWindow.getAllWindows().filter((x) => x !== w && x.isVisible())[0]
+              if (process.env.EGGY_EXEC_EXTRA) {
+                try {
+                  await t.webContents.executeJavaScript(process.env.EGGY_EXEC_EXTRA)
+                  await new Promise((res) => setTimeout(res, 400))
+                } catch (e) {
+                  console.log('[extra-exec]', e.message)
+                }
+              }
               await debug.capture(t.webContents, process.env.EGGY_SHOT_EXTRA)
             }
           } catch (e) {

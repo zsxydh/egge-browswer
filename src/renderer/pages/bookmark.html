@@ -15,6 +15,7 @@
         font-family: 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;
         color: #4a3f35;
         user-select: none;
+        overflow: hidden;
       }
       /* 外层留 8px 透明边，圆角在卡片上裁，边缘没有硬色差 */
       .wrap {
@@ -23,20 +24,38 @@
         background: #fffdf5;
         border: 1px solid rgba(240, 230, 210, 0.95);
         border-radius: 16px;
-        padding: 16px 18px 14px;
+        padding: 14px 18px 12px;
         display: flex;
         flex-direction: column;
-        gap: 10px;
-        animation: pop 130ms cubic-bezier(0.22, 1.3, 0.4, 1) both;
+        gap: 9px;
+        transform-origin: 82% 8%;
+        animation: pop 190ms cubic-bezier(0.22, 1.35, 0.4, 1) both;
       }
       @keyframes pop {
         0% {
           opacity: 0;
-          transform: translateY(-6px) scale(0.97);
+          transform: translateY(-10px) scale(0.86);
+        }
+        60% {
+          opacity: 1;
+          transform: translateY(1px) scale(1.02);
         }
         100% {
-          opacity: 1;
           transform: none;
+        }
+      }
+      /* 点「完成」后卡片朝右上角的收藏星缩着飞走 */
+      .wrap.fly {
+        animation: fly 260ms cubic-bezier(0.5, 0, 0.9, 0.55) both;
+      }
+      @keyframes fly {
+        0% {
+          transform: none;
+          opacity: 1;
+        }
+        100% {
+          transform: translate(150px, -96px) scale(0.14) rotate(8deg);
+          opacity: 0;
         }
       }
       .head {
@@ -58,20 +77,114 @@
         font-size: 12.5px;
         color: #7d7167;
       }
-      .row input {
+      .row > span {
+        flex: 0 0 42px;
+        white-space: nowrap;
+      }
+      .row input,
+      .folder-btn {
         flex: 1;
         height: 32px;
         padding: 0 10px;
         font-size: 13px;
+        font-family: inherit;
         color: #4a3f35;
         border: 1px solid #f0e6d2;
         border-radius: 10px;
         background: #fff;
         outline: none;
+        text-align: left;
       }
-      .row input:focus {
+      .row input:focus,
+      .folder-btn[aria-expanded='true'] {
         border-color: #f5c518;
         box-shadow: 0 0 0 3px rgba(245, 197, 24, 0.18);
+      }
+      /* 文件夹下拉 */
+      .folder {
+        position: relative;
+        flex: 1;
+      }
+      .folder-btn {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        transition: border-color 120ms ease, box-shadow 120ms ease;
+      }
+      .folder-btn .chev {
+        margin-left: auto;
+        font-size: 10px;
+        color: #b9ae9f;
+        transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      .folder-btn[aria-expanded='true'] .chev {
+        transform: rotate(180deg);
+      }
+      .folder-list {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 36px;
+        padding: 5px;
+        background: #fffdf5;
+        border: 1px solid rgba(240, 230, 210, 0.95);
+        border-radius: 12px;
+        box-shadow: 0 10px 24px rgba(120, 100, 60, 0.16);
+        z-index: 5;
+        max-height: 148px;
+        overflow: auto;
+        transform-origin: 50% 0;
+        animation: drop 150ms cubic-bezier(0.22, 1.4, 0.4, 1) both;
+      }
+      @keyframes drop {
+        0% {
+          opacity: 0;
+          transform: translateY(-6px) scale(0.94);
+        }
+        100% {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .folder-list[hidden] {
+        display: none;
+      }
+      .folder-item {
+        height: 28px;
+        padding: 0 9px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 8px;
+        font-size: 12.5px;
+        cursor: pointer;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .folder-item:hover {
+        background: #fff4cf;
+      }
+      .folder-item.on {
+        background: #ffe168;
+        font-weight: 600;
+      }
+      .folder-item.new {
+        color: #b98800;
+        border-top: 1px dashed #f0e6d2;
+        margin-top: 3px;
+        padding-top: 3px;
+        height: 30px;
+      }
+      .newfolder {
+        display: flex;
+        gap: 8px;
+        animation: drop 150ms cubic-bezier(0.22, 1.4, 0.4, 1) both;
+      }
+      .newfolder[hidden] {
+        display: none;
       }
       .actions {
         margin-top: auto;
@@ -84,6 +197,7 @@
         padding: 0 16px;
         font-size: 13px;
         font-weight: 600;
+        font-family: inherit;
         border-radius: 10px;
         border: 1px solid #f0e6d2;
         background: #fff;
@@ -104,10 +218,21 @@
     </style>
   </head>
   <body>
-    <div class="wrap">
+    <div class="wrap" id="wrap">
       <div class="head"><img id="fav" alt="" /><span id="host">收个书签</span></div>
       <div class="row"><span>名称</span><input id="name" spellcheck="false" /></div>
-      <div class="row"><span>文件夹</span><input id="folder" value="书签栏" spellcheck="false" /></div>
+      <div class="row">
+        <span>文件夹</span>
+        <div class="folder">
+          <button class="folder-btn" id="folderBtn" aria-expanded="false">
+            <span id="folderText">书签栏</span><span class="chev">▼</span>
+          </button>
+          <div class="folder-list" id="folderList" hidden></div>
+        </div>
+      </div>
+      <div class="row newfolder" id="newFolderRow" hidden>
+        <span></span><input id="newFolder" placeholder="新文件夹的名字" spellcheck="false" />
+      </div>
       <div class="actions">
         <button id="cancel">取消</button>
         <button id="save" class="primary">完成</button>
@@ -119,10 +244,24 @@
       const url = q.get('url') || ''
       const title = q.get('title') || url
       const favicon = q.get('favicon') || ''
+      let folder = q.get('folder') || '书签栏'
+      let folders = []
+      try {
+        folders = JSON.parse(q.get('folders') || '["书签栏"]')
+      } catch (e) {
+        folders = ['书签栏']
+      }
 
+      const wrap = document.getElementById('wrap')
       const nameEl = document.getElementById('name')
       const hello = document.getElementById('host')
       const fav = document.getElementById('fav')
+      const folderBtn = document.getElementById('folderBtn')
+      const folderText = document.getElementById('folderText')
+      const folderList = document.getElementById('folderList')
+      const newRow = document.getElementById('newFolderRow')
+      const newInput = document.getElementById('newFolder')
+
       nameEl.value = title
       try {
         hello.textContent = new URL(url).hostname || '收个书签'
@@ -132,14 +271,82 @@
       if (favicon) fav.src = favicon
       else fav.style.display = 'none'
 
+      function renderList() {
+        folderList.innerHTML = ''
+        for (const f of folders) {
+          const d = document.createElement('div')
+          d.className = 'folder-item' + (f === folder ? ' on' : '')
+          d.textContent = f
+          d.addEventListener('click', () => {
+            folder = f
+            folderText.textContent = f
+            closeList()
+            newRow.hidden = true
+          })
+          folderList.appendChild(d)
+        }
+        const n = document.createElement('div')
+        n.className = 'folder-item new'
+        n.textContent = '＋ 新建文件夹'
+        n.addEventListener('click', () => {
+          closeList()
+          newRow.hidden = false
+          newInput.value = ''
+          newInput.focus()
+        })
+        folderList.appendChild(n)
+      }
+
+      function openList() {
+        renderList()
+        folderList.hidden = false
+        folderBtn.setAttribute('aria-expanded', 'true')
+      }
+      function closeList() {
+        folderList.hidden = true
+        folderBtn.setAttribute('aria-expanded', 'false')
+      }
+
+      folderBtn.addEventListener('click', (e) => {
+        e.stopPropagation()
+        if (folderList.hidden) openList()
+        else closeList()
+      })
+      document.addEventListener('click', closeList)
+
+      function resolvedFolder() {
+        const typed = newRow.hidden ? '' : newInput.value.trim()
+        return typed || folder
+      }
+
+      newInput.addEventListener('input', () => {
+        if (newInput.value.trim()) folderText.textContent = newInput.value.trim()
+        else folderText.textContent = folder
+      })
+
       const close = () => api.action('dialog.close')
       document.getElementById('cancel').addEventListener('click', close)
+
+      let flying = false
       document.getElementById('save').addEventListener('click', async () => {
-        await api.action('bookmark.save', { url, title: nameEl.value.trim() || title, favicon })
-        close()
+        if (flying) return
+        flying = true
+        const target = resolvedFolder()
+        await api.action('bookmark.save', {
+          url,
+          title: nameEl.value.trim() || title,
+          favicon,
+          folder: target
+        })
+        wrap.classList.add('fly')
+        setTimeout(close, 230)
       })
+
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') close()
+        if (e.key === 'Escape') {
+          if (!folderList.hidden) closeList()
+          else close()
+        }
         if (e.key === 'Enter') document.getElementById('save').click()
       })
       nameEl.focus()
