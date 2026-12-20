@@ -28,15 +28,18 @@ body {
 
 .panel {
   position: absolute;
-  inset: 0;
+  inset: 14px;
   padding: 6px;
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  border: 1px solid rgba(240, 230, 210, 0.9);
+  border-radius: 16px;
   box-shadow:
-    0 10px 26px rgba(74, 63, 53, 0.18),
-    0 2px 6px rgba(74, 63, 53, 0.08);
+    0 12px 30px rgba(74, 63, 53, 0.2),
+    0 3px 8px rgba(74, 63, 53, 0.08);
   overflow: hidden;
+  /* 让边缘更干净：内部再压一圈同色高光，圆角处不会出现深色描边 */
+  outline: 1px solid rgba(255, 253, 245, 0.9);
+  outline-offset: -2px;
 }
 
 .mrow {

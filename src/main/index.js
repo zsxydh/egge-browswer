@@ -69,6 +69,8 @@ async function boot() {
   registerProtocol(api.handle)
   registerIpc()
   require('./panel').register()
+  require('./scrollbars').register()
+  require('./devtools').register()
   attachShortcuts()
 
   // 命令行可以直接带一个网址，也支持 eggy://settings 这种内部页（调试和快捷方式都用得上）

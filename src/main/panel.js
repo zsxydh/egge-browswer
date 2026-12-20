@@ -7,6 +7,8 @@ const ROW_H = 30
 const SEP_H = 9
 const PAD_V = 12
 const PANEL_W = 236
+// 卡片四周留出的透明边距：阴影和圆角都在这个范围里画，窗口本身不留硬边
+const PAD = 14
 
 let panel = null
 let handlers = null
@@ -57,19 +59,23 @@ function openMenu(opts) {
   const win = opts.win && !opts.win.isDestroyed() ? opts.win : null
   const width = opts.width || PANEL_W
   const height = estimateHeight(list)
-  const at = clampToWorkArea(opts.x || 0, opts.y || 0, width, height, win)
+  // 窗口是「卡片 + 一圈透明边」，所以整体尺寸和位置都要往外撑 PAD
+  const winW = width + PAD * 2
+  const winH = height + PAD * 2
+  const at = clampToWorkArea((opts.x || 0) - PAD, (opts.y || 0) - PAD, winW, winH, win)
 
   items = list
   handlers = opts.handlers || []
 
   panel = new BrowserWindow({
-    width,
-    height,
+    width: winW,
+    height: winH,
     x: at.x,
     y: at.y,
     frame: false,
     transparent: true,
     backgroundColor: '#00000000',
+    roundedCorners: false,
     resizable: false,
     movable: false,
     minimizable: false,
@@ -141,7 +147,7 @@ function register() {
 
   ipcMain.on('panel:resize', (event, payload) => {
     if (!panel || panel.isDestroyed() || event.sender !== panel.webContents) return
-    const h = Math.max(40, Math.round((payload && payload.height) || 0) + PAD_V)
+    const h = Math.max(40, Math.round((payload && payload.height) || 0) + PAD_V) + PAD * 2
     const b = panel.getBounds()
     if (Math.abs(b.height - h) > 2) panel.setBounds({ x: b.x, y: b.y, width: b.width, height: h })
   })
