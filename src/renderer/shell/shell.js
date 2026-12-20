@@ -45,6 +45,7 @@ let copyTimer = null
 let lastChromeH = 0
 let lastSideW = -1
 let drag = null
+let firstStateDone = false
 
 function kebab(s) {
   return s.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())
@@ -190,7 +191,7 @@ function renderTabs(tabs, activeId) {
 /* ---------------- 地址栏 ---------------- */
 const measCtx = document.createElement('canvas').getContext('2d')
 
-// 不编辑时只露域名；输入框宽度交给 CSS 的 field-sizing 跟内容走，点了才展开
+// 不编辑时只露域名，栏宽跟着域名收缩；点了才滑开成整条
 function prettyUrl(url) {
   if (!url) return ''
   if (url.startsWith('eggy://')) {
@@ -205,20 +206,56 @@ function prettyUrl(url) {
   }
 }
 
-function syncAddr(tab) {
+// 安全图标 14 + 收藏键 22 - 6 + 内边距 24 + 两个 8 的间距 = 70
+const ADDR_CHROME = 70
+
+function collapseWidth(text) {
+  const cs = getComputedStyle(el.addr)
+  measCtx.font = (cs.fontStyle || 'normal') + ' ' + (cs.fontWeight || '400') + ' ' + cs.fontSize + ' ' + cs.fontFamily
+  const w = Math.ceil(measCtx.measureText(text || '').width)
+  return Math.max(52, w + ADDR_CHROME + 4)
+}
+
+function expandWidth() {
+  const bar = el.addrWrap.parentElement
+  if (!bar) return 320
+  const cs = getComputedStyle(bar)
+  const gap = parseFloat(cs.columnGap || cs.gap || 6) || 6
+  let used = 0
+  let n = 0
+  for (const c of bar.children) {
+    if (c === el.addrWrap) continue
+    if (c.hidden) continue
+    if (getComputedStyle(c).display === 'none') continue
+    if (c.classList.contains('progress')) continue
+    used += c.getBoundingClientRect().width
+    n += 1
+  }
+  const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)
+  return Math.max(180, Math.round(bar.clientWidth - pad - used - gap * n))
+}
+
+function syncAddr(tab, instant) {
   if (addrEditing) {
     if (tab && tab.url && !el.addr.value) el.addr.value = tab.url
   } else {
-    el.addr.value = prettyUrl(tab ? tab.url : '')
+    const text = prettyUrl(tab ? tab.url : '')
+    el.addr.value = text
     el.addrWrap.classList.remove('wide')
+    if (instant) el.addrWrap.style.transition = 'none'
+    el.addrWrap.style.width = collapseWidth(text) + 'px'
+    if (instant) {
+      void el.addrWrap.offsetWidth
+      el.addrWrap.style.transition = ''
+    }
   }
-  const text = tab ? tab.url || '' : ''
-  if (!text) {
+  const url = tab ? tab.url || '' : ''
+  if (!url) {
     el.secIcon.src = '/icon/plain/globe'
     return
   }
-  if (text.startsWith('eggy://')) el.secIcon.src = '/icon/logo'
-  else if (text.startsWith('https://')) el.secIcon.src = '/icon/plain/lock'
+  if (url.startsWith('eggy://')) el.secIcon.src = '/icon/logo'
+  else if (url.startsWith('https://')) el.secIcon.src = '/icon/plain/lock'
   else el.secIcon.src = '/icon/plain/globe'
 }
 
@@ -227,6 +264,7 @@ el.addr.addEventListener('focus', () => {
   const tab = state && state.tabs.find((t) => t.id === state.activeId)
   if (tab && tab.url) el.addr.value = tab.url
   el.addrWrap.classList.add('wide')
+  el.addrWrap.style.width = expandWidth() + 'px'
   el.addr.select()
 })
 
@@ -503,7 +541,9 @@ api.onState((s) => {
       hideSuggest()
       closeFindIfOpen()
     }
-    syncAddr(active)
+    // 第一次拿状态时直接落位，不要从默认宽度滑一下
+    syncAddr(active, !firstStateDone)
+    firstStateDone = true
     setLoading(!!active.loading)
     const back = document.querySelector('[data-nav="back"]')
     const fwd = document.querySelector('[data-nav="forward"]')
@@ -637,7 +677,11 @@ if (window.ResizeObserver) {
   new ResizeObserver(() => syncChrome()).observe(el.band)
 }
 
-window.addEventListener('resize', syncChrome)
+window.addEventListener('resize', () => {
+  syncChrome()
+  // 编辑中窗口变了，地址栏宽度跟着重算
+  if (addrEditing) el.addrWrap.style.width = expandWidth() + 'px'
+})
 
 /* ---------------- 告诉主进程：监听都挂好了，可以推状态了 ---------------- */
 if (api && typeof api.ready === 'function') api.ready()

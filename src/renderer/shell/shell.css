@@ -534,10 +534,10 @@ body.incognito .frame {
   height: 12px;
 }
 
-/* 不编辑时：输入框由内容撑宽（field-sizing），外框跟着收缩成一小坨 */
+/* 收起时只占域名那么宽，点开才滑到整条（宽度由 JS 给具体 px，才能做过渡） */
 .addr {
   flex: 0 0 auto;
-  width: fit-content;
+  width: 168px;
   max-width: 100%;
   height: 32px;
   display: flex;
@@ -547,28 +547,32 @@ body.incognito .frame {
   border-radius: var(--pill);
   background: var(--surface);
   border: 1px solid var(--line);
-  transition: box-shadow 160ms ease, border-color 160ms ease, transform 160ms var(--spring);
+  overflow: hidden;
+  position: relative;
+  transition:
+    width 230ms cubic-bezier(0.22, 1.1, 0.36, 1),
+    box-shadow 160ms ease,
+    border-color 160ms ease,
+    transform 160ms var(--spring);
 }
 
-/* 点进去才展开成整条 */
 .addr.wide {
-  flex: 1 1 auto;
-  width: auto;
   border-color: var(--primaryDeep);
 }
 
 #addr {
-  flex: 0 0 auto;
-  width: auto;
-  min-width: 46px;
-  field-sizing: content;
-  transition: width 120ms ease;
-}
-
-.addr.wide #addr {
   flex: 1 1 auto;
-  width: auto;
-  min-width: 120px;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 .addr:focus-within {
@@ -618,7 +622,6 @@ body.incognito .frame {
 }
 
 #addr {
-  flex: 0 0 auto;
   border: 0;
   outline: none;
   background: transparent;
@@ -626,14 +629,9 @@ body.incognito .frame {
   color: var(--text);
   font-family: inherit;
   text-align: left;
+  padding: 0;
   user-select: text;
   -webkit-user-select: text;
-}
-
-.addr.wide #addr {
-  flex: 1 1 auto;
-  width: auto;
-  min-width: 120px;
 }
 
 #addr::placeholder {
@@ -641,16 +639,34 @@ body.incognito .frame {
 }
 
 .stat {
+  position: absolute;
+  right: 36px;
+  top: 50%;
+  transform: translateY(-50%);
   display: flex;
   align-items: center;
   gap: 6px;
-  padding-left: 8px;
+  padding: 0 6px 0 8px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0, var(--surface) 30%);
   border-left: 1px solid var(--line);
   font-size: 11.5px;
   color: var(--textDim);
-  max-width: 210px;
+  max-width: 200px;
   overflow: hidden;
   white-space: nowrap;
+  pointer-events: none;
+}
+
+/* 收起的小地址栏只留转圈的蛋仔，别把域名挤没了 */
+.addr:not(.wide) .stat #statText,
+.addr:not(.wide) .stat {
+  border-left: 0;
+  padding-left: 0;
+  background: none;
+}
+
+.addr:not(.wide) .stat #statText {
+  display: none;
 }
 
 .eggspin {
@@ -927,11 +943,14 @@ body.vertical .tabstrip {
   padding: 44px 8px 10px;
   background: linear-gradient(180deg, rgba(255, 248, 225, 0.92) 0%, rgba(255, 253, 245, 0.96) 100%);
   border-right: 1px solid var(--line);
+  /* 侧栏贴着窗口左边，自己的左上/左下角也要跟着窗口弧一下，否则这边就是直角 */
+  border-radius: var(--r-window) 0 0 var(--r-window);
   overflow: hidden;
 }
 
 body.maximized.vertical .tabstrip {
   padding-top: 6px;
+  border-radius: 0;
 }
 
 body.vertical .tabs {
