@@ -4,18 +4,65 @@
   <meta charset="utf-8" />
   <title>扩展程序</title>
   <link rel="stylesheet" href="/pages.css" />
+  <style>
+    .store-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .store-btn {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 16px; border-radius: 14px; cursor: pointer;
+      background: #fff; border: 1px solid rgba(0, 0, 0, .07);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .05);
+      font-size: 14px; font-weight: 600; color: var(--ink, #2a2a35);
+      transition: transform .16s cubic-bezier(.22,1.1,.36,1), box-shadow .16s;
+      user-select: none;
+    }
+    .store-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 0, 0, .1); }
+    .store-btn .dot { width: 20px; height: 20px; border-radius: 7px; background: var(--primary, #fecc33); }
+    .store-btn.edge .dot { background: linear-gradient(135deg, #0aa1e0, #0f7bd4); }
+    .idrow { display: flex; gap: 8px; margin-top: 10px; }
+    .idrow input {
+      flex: 1 1 auto; min-width: 0; height: 38px; padding: 0 12px;
+      border-radius: 11px; border: 1px solid rgba(0, 0, 0, .1); background: #fff;
+      font-size: 13px; outline: none;
+    }
+    .idrow input:focus { border-color: var(--primary, #fecc33); box-shadow: 0 0 0 3px rgba(254, 204, 51, .22); }
+    .drop {
+      margin-top: 10px; border: 2px dashed rgba(0, 0, 0, .12); border-radius: 14px;
+      padding: 18px; text-align: center; color: #8a8a99; font-size: 13px;
+      transition: border-color .15s, background .15s, color .15s;
+    }
+    .drop.over { border-color: var(--primary, #fecc33); background: rgba(254, 204, 51, .12); color: #6a6a78; }
+    .status { margin-top: 10px; font-size: 13px; color: #6a6a78; min-height: 18px; white-space: pre-wrap; }
+    .status.err { color: #d9534f; }
+    .status.ok { color: #2f9e5f; }
+  </style>
 </head>
 <body>
   <div class="wrap">
     <div class="head">
       <div>
         <h1>扩展程序</h1>
-        <p class="hint">只支持「已解压」的扩展目录，里面要有 manifest.json</p>
+        <p class="hint">支持 crx / zip / 已解压目录，也能按商店链接直接装</p>
       </div>
-      <button class="btn primary" id="install">加载扩展</button>
+      <button class="btn primary" id="install">选择安装包</button>
     </div>
 
     <div id="list"></div>
+
+    <div class="section" style="margin-top: 22px">
+      <h2>扩展商店</h2>
+      <div class="card">
+        <div class="store-row">
+          <div class="store-btn" data-store="chrome"><span class="dot"></span>Chrome 应用商店</div>
+          <div class="store-btn edge" data-store="edge"><span class="dot"></span>Edge 加载项</div>
+        </div>
+        <div class="idrow">
+          <input id="storeInput" placeholder="粘贴商店详情页链接或 32 位扩展 ID" spellcheck="false" />
+          <button class="btn" id="installId">安装</button>
+        </div>
+        <div class="drop" id="drop">把 .crx / .zip 拖到这里安装</div>
+        <div class="status" id="status"></div>
+      </div>
+    </div>
 
     <div class="section" style="margin-top: 20px">
       <h2>扩展目录</h2>
@@ -23,7 +70,7 @@
         <div class="row">
           <div class="grow">
             <div class="name" id="dir">-</div>
-            <div class="meta">把解压好的扩展文件夹放进这里，重启后自动加载</div>
+            <div class="meta">解压好的扩展文件夹放进这里，重启后自动加载</div>
           </div>
           <button class="btn" id="openDir">打开</button>
         </div>
@@ -31,13 +78,25 @@
     </div>
 
     <p class="hint" style="margin-top: 14px">
-      说明：MV2 扩展基本可用；MV3 部分可用。扩展的弹出面板（chrome.action popup）这一版还没做宿主窗口，扩展的注入脚本、拦截功能正常生效。
+      商店自带的「添加至 Chrome / 获取」按钮依赖 Chromium 的安装通道，套壳浏览器里点不动，所以用上面的 ID / 拖包方式装。MV2 扩展基本可用，MV3 部分可用。
     </p>
   </div>
 
   <script src="/pages.js"></script>
   <script>
     const list = document.getElementById('list')
+    const statusEl = document.getElementById('status')
+    const storeInput = document.getElementById('storeInput')
+    const drop = document.getElementById('drop')
+    let stores = {
+      chrome: 'https://chromewebstore.google.com/',
+      edge: 'https://microsoftedge.microsoft.com/addons/Microsoft-Extensions-Home'
+    }
+
+    function say(text, kind) {
+      statusEl.textContent = text || ''
+      statusEl.className = 'status' + (kind ? ' ' + kind : '')
+    }
 
     async function load() {
       const data = await apiGet('extensions')
@@ -64,6 +123,17 @@
       list.innerHTML = html
     }
 
+    function report(res, who) {
+      if (res && res.ok) {
+        say('装好了：' + (res.name || '') + ' v' + (res.version || '') + (res.from ? '（来自 ' + res.from + '）' : ''), 'ok')
+        load()
+      } else if (res && res.canceled) {
+        say('')
+      } else {
+        say('没装上：' + ((res && res.error) || who || '未知原因'), 'err')
+      }
+    }
+
     list.addEventListener('click', async (e) => {
       const del = e.target.closest('[data-del]')
       if (del) {
@@ -73,16 +143,72 @@
     })
 
     document.getElementById('install').addEventListener('click', async () => {
-      const res = await apiPost('extensions/install', {})
-      if (res && res.ok) load()
-      else if (res && res.error) ui.alert(res.error)
+      const res = await apiPost('extensions/installFile', {})
+      report(res, '安装失败')
+    })
+
+    document.getElementById('installId').addEventListener('click', async () => {
+      const input = storeInput.value.trim()
+      if (!input) return say('先贴个链接或者 ID', 'err')
+      say('正在从商店拉取…')
+      const res = await apiPost('extensions/installId', { input })
+      report(res, '拉取失败')
+    })
+
+    storeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('installId').click()
+    })
+
+    document.querySelectorAll('[data-store]').forEach((el) => {
+      el.addEventListener('click', () => {
+        location.href = stores[el.dataset.store] || stores.chrome
+      })
     })
 
     document.getElementById('openDir').addEventListener('click', () => {
       apiPost('window/openFolder', { path: document.getElementById('dir').textContent })
     })
 
-    load()
+    // 拖包安装
+    const okExt = /\.(crx|zip)$/i
+    function stop(e) {
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    for (const ev of ['dragenter', 'dragover']) {
+      document.addEventListener(ev, (e) => {
+        stop(e)
+        drop.classList.add('over')
+      })
+    }
+    for (const ev of ['dragleave', 'drop']) {
+      document.addEventListener(ev, (e) => {
+        stop(e)
+        drop.classList.remove('over')
+      })
+    }
+    document.addEventListener('drop', (e) => {
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]
+      if (!f) return
+      if (!okExt.test(f.name)) return say('只认 .crx 和 .zip，这个是 ' + f.name, 'err')
+      say('正在解析 ' + f.name + ' …')
+      const reader = new FileReader()
+      reader.onload = async () => {
+        const res = await apiPost('extensions/installData', { name: f.name, data: String(reader.result) })
+        report(res, '安装失败')
+      }
+      reader.onerror = () => say('读文件失败', 'err')
+      reader.readAsDataURL(f)
+    })
+
+    ;(async () => {
+      try {
+        const s = await apiGet('extensions/stores')
+        if (s && s.chrome) stores.chrome = s.chrome
+        if (s && s.edge) stores.edge = s.edge
+      } catch (err) {}
+      load()
+    })()
   </script>
 </body>
 </html>

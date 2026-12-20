@@ -122,6 +122,32 @@ async function handle(route, url, request) {
       return json(res)
     }
 
+    case 'extensions/installFile': {
+      const res = await extensions.installFromPicker(getSession())
+      return json(res)
+    }
+
+    case 'extensions/installData': {
+      let buf = null
+      try {
+        buf = Buffer.from(String(body.data || '').split(',').pop(), 'base64')
+      } catch {}
+      if (!buf || !buf.length) return json({ ok: false, error: '没拿到文件内容' })
+      const res = await extensions.installBuffer(getSession(), buf, body.name)
+      return json(res)
+    }
+
+    case 'extensions/installId': {
+      const res = await extensions.installFromStore(getSession(), body.input)
+      return json(res)
+    }
+
+    case 'extensions/stores':
+      return json({
+        chrome: extensions.STORES.chrome.home,
+        edge: extensions.STORES.edge.home
+      })
+
     case 'extensions/remove':
       return json({ ok: extensions.remove(getSession(), body.id) })
 

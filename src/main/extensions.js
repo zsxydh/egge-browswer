@@ -206,6 +206,154 @@ function openPopup(id, anchor) {
   return { ok: true }
 }
 
+// ---- 商店 / crx / zip 安装 ----
+
+const crx = require('./crx')
+
+const STORES = {
+  chrome: {
+    home: 'https://chromewebstore.google.com/',
+    crx: (id) =>
+      'https://clients2.google.com/service/update2/crx?response=redirect&prodversion=156.0.0.0&acceptformat=crx2,crx3&x=id%3D' +
+      encodeURIComponent(id) +
+      '%26installsource%3Dondemand%26uc'
+  },
+  edge: {
+    home: 'https://microsoftedge.microsoft.com/addons/Microsoft-Edge-Extensions-Home',
+    crx: (id) =>
+      'https://edge.microsoft.com/extensionwebstorebase/v1/crx?response=redirect&prodversion=156.0.0.0&acceptformat=crx3&x=id%3D' +
+      encodeURIComponent(id) +
+      '%26installsource%3Dondemand%26uc'
+  }
+}
+
+function storeOf(url) {
+  const u = String(url || '')
+  if (/chromewebstore\.google\.com|chrome\.google\.com\/webstore/.test(u)) return 'chrome'
+  if (/microsoftedge\.microsoft\.com\/addons/.test(u)) return 'edge'
+  return null
+}
+
+// 商店详情页链接 -> 扩展 ID（末尾那串 a-p 的 32 位）
+function idFromInput(input) {
+  const s = String(input || '').trim()
+  if (/^[a-p]{32}$/.test(s)) return s
+  const m = s.match(/([a-p]{32})/)
+  return m ? m[1] : null
+}
+
+async function fetchBuf(url, timeout = 20000) {
+  const ac = new AbortController()
+  const t = setTimeout(() => ac.abort(), timeout)
+  try {
+    const res = await fetch(url, {
+      signal: ac.signal,
+      redirect: 'follow',
+      headers: {
+        'user-agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0'
+      }
+    })
+    if (!res.ok) throw new Error('HTTP ' + res.status)
+    return Buffer.from(await res.arrayBuffer())
+  } finally {
+    clearTimeout(t)
+  }
+}
+
+async function installBuffer(ses, buf, hint) {
+  const tmp = path.join(extRoot(), '.unpack-' + Date.now())
+  let unpacked
+  try {
+    unpacked = crx.unpackTo(buf, tmp)
+  } catch (e) {
+    fs.rmSync(tmp, { recursive: true, force: true })
+    return { ok: false, error: e.message }
+  }
+  const { dir, manifest } = unpacked
+  const name = crx.safeName(crx.localizeName(manifest, dir) || hint, 'extension')
+  const dest = path.join(extRoot(), name)
+  try {
+    const old = (ses.getAllExtensions() || []).find(
+      (e) => e.path && path.resolve(e.path) === path.resolve(dest)
+    )
+    if (old) {
+      try {
+        ses.removeExtension(old.id)
+      } catch {}
+    }
+    fs.rmSync(dest, { recursive: true, force: true })
+    fs.renameSync(dir, dest)
+    fs.rmSync(tmp, { recursive: true, force: true })
+    const ext = await ses.loadExtension(dest, { allowFileAccess: true })
+    console.log('[ext] installed', ext.name, ext.version)
+    return {
+      ok: true,
+      id: ext.id,
+      name: ext.name,
+      version: ext.version,
+      mv: manifest.manifest_version
+    }
+  } catch (e) {
+    fs.rmSync(tmp, { recursive: true, force: true })
+    return { ok: false, error: e.message }
+  }
+}
+
+async function installFromFile(ses, file) {
+  const buf = fs.readFileSync(file)
+  return installBuffer(ses, buf, path.basename(file).replace(/\.(crx|zip)$/i, ''))
+}
+
+async function installFromPicker(ses) {
+  const { getMainWindow } = require('./window')
+  const res = await dialog.showOpenDialog(getMainWindow() || undefined, {
+    title: '选择扩展安装包（.crx / .zip）',
+    properties: ['openFile'],
+    filters: [{ name: '扩展安装包', extensions: ['crx', 'zip'] }]
+  })
+  if (res.canceled || !res.filePaths[0]) return { ok: false, canceled: true }
+  return installFromFile(ses, res.filePaths[0])
+}
+
+// 按商店链接 / 扩展 ID 从商店拉 crx
+async function installFromStore(ses, input) {
+  const s = String(input || '').trim()
+  const id = idFromInput(s)
+  const tries = []
+  if (id) {
+    const store = storeOf(s)
+    if (store === 'edge') tries.push(['Edge', STORES.edge.crx(id)])
+    else if (store === 'chrome') tries.push(['Chrome', STORES.chrome.crx(id)])
+    else {
+      tries.push(['Chrome', STORES.chrome.crx(id)])
+      tries.push(['Edge', STORES.edge.crx(id)])
+    }
+  } else if (/^https?:\/\//i.test(s) && /\.crx(\?|$)/i.test(s)) {
+    tries.push(['直链', s])
+  } else {
+    return { ok: false, error: '认不出这个链接，贴个商店详情页地址或者 32 位扩展 ID' }
+  }
+
+  const errors = []
+  for (const [label, url] of tries) {
+    try {
+      const buf = await fetchBuf(url)
+      if (buf.length < 64 || buf.toString('ascii', 0, 4) !== 'Cr24') {
+        errors.push(label + '：返回的不是 crx')
+        continue
+      }
+      const res = await installBuffer(ses, buf, id)
+      if (res.ok) return { ...res, from: label }
+      errors.push(label + '：' + res.error)
+    } catch (e) {
+      const msg = e.name === 'AbortError' ? '超时（网络到不了商店）' : e.message
+      errors.push(label + '：' + msg)
+    }
+  }
+  return { ok: false, error: errors.join(' / ') }
+}
+
 module.exports = {
   loadExtensions,
   list,
@@ -214,5 +362,12 @@ module.exports = {
   extRoot,
   toolbar,
   iconFile,
-  openPopup
+  openPopup,
+  STORES,
+  storeOf,
+  idFromInput,
+  installBuffer,
+  installFromFile,
+  installFromPicker,
+  installFromStore
 }
