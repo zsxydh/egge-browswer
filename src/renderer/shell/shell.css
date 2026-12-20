@@ -344,6 +344,72 @@ body.maximized .frame {
   filter: drop-shadow(0 2px 4px rgba(74, 63, 53, 0.18));
 }
 
+/* 标签栏里的加号：小一号 chip */
+.tab-new.chip.sm,
+.ibtn.chip.sm {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.tab-new.chip.sm img,
+.ibtn.chip.sm img {
+  width: 22px;
+  height: 22px;
+  opacity: 1;
+}
+
+.tab-new.chip.sm:hover {
+  background: transparent;
+  transform: scale(1.12);
+}
+
+/* 窗口控件：小号玻璃圆片 */
+.winctl button.wchip {
+  width: 34px;
+  height: 40px;
+  background: transparent;
+}
+
+.winctl button.wchip:hover {
+  background: transparent;
+  transform: scale(1.12);
+}
+
+.winctl button.wchip img {
+  width: 22px;
+  height: 22px;
+  opacity: 1;
+  filter: drop-shadow(0 1px 3px rgba(74, 63, 53, 0.16));
+  transition: transform var(--fast) var(--spring);
+}
+
+.winctl button.wchip:active img {
+  transform: scale(0.9);
+}
+
+.winctl button.wchip.wclose:hover {
+  background: transparent;
+}
+
+.winctl button.wchip.wclose:hover img {
+  filter: brightness(1.1) drop-shadow(0 2px 6px rgba(255, 122, 122, 0.6));
+}
+
+/* 最大化/最小化没有合适的圆片图标，用细线稿低调处理 */
+.winctl button[data-win='min'] img,
+#maxIcon {
+  width: 15px;
+  height: 15px;
+  opacity: 0.45;
+}
+
+.winctl button.wchip.wclose img {
+  width: 20px;
+  height: 20px;
+}
+
 .ibtn.small {
   width: 24px;
   height: 24px;

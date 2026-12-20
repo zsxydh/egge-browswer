@@ -142,7 +142,7 @@ function renderTabs(tabs, activeId) {
       node.className = 'tab'
       node.dataset.id = t.id
       node.innerHTML =
-        '<img class="tab-fav" alt="" /><span class="tab-title"></span><button class="tab-close"><img src="/icon/close" alt="" /></button>'
+        '<img class="tab-fav" alt="" /><span class="tab-title"></span><button class="tab-close"><img src="/icon/plain/close" alt="" /></button>'
       bindTab(node)
     }
     node.classList.toggle('active', t.id === activeId)
@@ -168,12 +168,12 @@ function syncAddr(tab) {
   const text = tab ? tab.display || '' : ''
   if (!addrEditing) el.addr.value = text
   if (!text) {
-    el.secIcon.src = '/icon/globe'
+    el.secIcon.src = '/icon/plain/globe'
     return
   }
   if (text.startsWith('eggy://')) el.secIcon.src = '/icon/logo'
-  else if (text.startsWith('https://')) el.secIcon.src = '/icon/lock'
-  else el.secIcon.src = '/icon/globe'
+  else if (text.startsWith('https://')) el.secIcon.src = '/icon/plain/lock'
+  else el.secIcon.src = '/icon/plain/globe'
 }
 
 el.addr.addEventListener('focus', () => {
@@ -250,7 +250,12 @@ function renderSuggest() {
     const row = document.createElement('div')
     row.className = 'sg' + (i === suggestIndex ? ' sel' : '')
     row.dataset.index = i
-    const icon = item.kind === 'search' ? '/icon/search' : item.kind === 'history' ? '/icon/history' : '/icon/globe'
+    const icon =
+      item.kind === 'search'
+        ? '/icon/plain/search'
+        : item.kind === 'history'
+          ? '/icon/plain/history'
+          : '/icon/plain/globe'
     row.innerHTML = '<img src="' + icon + '" alt="" /><span class="t"></span><span class="s"></span>'
     row.querySelector('.t').textContent = item.title || ''
     row.querySelector('.s').textContent = item.sub || ''
@@ -349,7 +354,7 @@ function renderBookmarks(list) {
     chip.className = 'bm'
     chip.title = b.url
     const fav = document.createElement('img')
-    fav.src = b.favicon || '/icon/bookmark'
+    fav.src = b.favicon || '/icon/plain/bookmark'
     const label = document.createElement('span')
     label.textContent = b.title || b.url
     chip.appendChild(fav)
@@ -378,7 +383,7 @@ api.onState((s) => {
   state = s
   applyTheme(s.theme)
   document.body.classList.toggle('maximized', !!s.maximized)
-  el.maxIcon.src = s.maximized ? '/icon/restore' : '/icon/maximize'
+  el.maxIcon.src = s.maximized ? '/icon/plain/restore' : '/icon/plain/maximize'
   el.starIcon.src = s.bookmarked ? '/icon/star-filled' : '/icon/star'
 
   renderTabs(s.tabs, s.activeId)

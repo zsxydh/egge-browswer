@@ -83,11 +83,23 @@ function makeHandler(api) {
       if (p.startsWith('/api/')) return await api(p.slice(5), url, request)
 
       if (p.startsWith('/icon/')) {
-        const name = p.slice(6).toLowerCase().replace(/[^a-z0-9_-]/g, '')
+        let rest = p.slice(6).toLowerCase()
+        // /icon/plain/xxx：强制用内置矢量线稿（小尺寸位置用，别把 3D 圆片缩成一个色点）
+        let plain = false
+        if (rest.startsWith('plain/')) {
+          plain = true
+          rest = rest.slice(6)
+        }
+        const name = rest.replace(/[^a-z0-9_-]/g, '')
         if (name === 'logo') {
           const logo = path.join(ASSETS, 'logo', 'logo.png')
           if (fs.existsSync(logo)) return fileResponse(logo)
           return new Response(icons.logoSvg(), {
+            headers: { 'content-type': 'image/svg+xml', 'cache-control': 'no-store' }
+          })
+        }
+        if (plain) {
+          return new Response(icons.fallbackSvg(name), {
             headers: { 'content-type': 'image/svg+xml', 'cache-control': 'no-store' }
           })
         }

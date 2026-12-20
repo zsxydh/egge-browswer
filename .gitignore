@@ -11,3 +11,5 @@ debug-shot*.png
 Thumbs.db
 .vscode/
 .idea/
+debug-crop*.png
+tools/montage/

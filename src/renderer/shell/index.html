@@ -16,27 +16,27 @@
         <div class="tabstrip" id="tabstrip">
           <div class="tabs" id="tabs"></div>
           <button class="tab-new" id="tabNew" title="新建标签页 Ctrl+T">
-            <img src="/icon/newtab" alt="" />
+            <img src="/icon/plain/newtab" alt="" />
           </button>
           <div class="drag-fill"></div>
         </div>
         <div class="winctl">
-          <button data-win="min" title="最小化"><img src="/icon/minimize" alt="" /></button>
-          <button data-win="max" title="最大化"><img id="maxIcon" src="/icon/maximize" alt="" /></button>
-          <button data-win="close" class="wclose" title="关闭"><img src="/icon/close" alt="" /></button>
+          <button class="wchip" data-win="min" title="最小化"><img src="/icon/plain/minimize" alt="" /></button>
+          <button class="wchip" data-win="max" title="最大化"><img id="maxIcon" src="/icon/plain/maximize" alt="" /></button>
+          <button class="wchip wclose" data-win="close" title="关闭"><img src="/icon/close" alt="" /></button>
         </div>
       </div>
 
       <div class="toolbar">
         <div class="navbtns">
-          <button class="ibtn" data-nav="back" title="后退 Alt+←"><img src="/icon/back" alt="" /></button>
-          <button class="ibtn" data-nav="forward" title="前进 Alt+→"><img src="/icon/forward" alt="" /></button>
-          <button class="ibtn" data-nav="reload" id="reloadBtn" title="刷新 Ctrl+R"><img id="reloadIcon" src="/icon/reload" alt="" /></button>
-          <button class="ibtn" data-nav="home" title="主页 Alt+Home"><img src="/icon/home" alt="" /></button>
+          <button class="ibtn chip" data-nav="back" title="后退 Alt+←"><img src="/icon/back" alt="" /></button>
+          <button class="ibtn chip" data-nav="forward" title="前进 Alt+→"><img src="/icon/forward" alt="" /></button>
+          <button class="ibtn chip" data-nav="reload" id="reloadBtn" title="刷新 Ctrl+R"><img id="reloadIcon" src="/icon/reload" alt="" /></button>
+          <button class="ibtn chip" data-nav="home" title="主页 Alt+Home"><img src="/icon/home" alt="" /></button>
         </div>
 
         <div class="addr" id="addrWrap">
-          <img class="sec" id="secIcon" src="/icon/lock" alt="" />
+          <img class="sec" id="secIcon" src="/icon/plain/lock" alt="" />
           <input id="addr" spellcheck="false" autocomplete="off" />
           <div class="stat" id="stat" hidden>
             <span class="eggspin" id="statEgg"></span>
@@ -44,7 +44,7 @@
           </div>
         </div>
 
-        <button class="ibtn" id="starBtn" title="收藏 Ctrl+D"><img id="starIcon" src="/icon/star" alt="" /></button>
+        <button class="ibtn chip" id="starBtn" title="收藏 Ctrl+D"><img id="starIcon" src="/icon/star" alt="" /></button>
         <button class="ibtn chip" id="menuBtn" title="菜单"><img src="/icon/menu" alt="" /></button>
         <div class="progress" id="progress"></div>
       </div>
@@ -52,9 +52,9 @@
       <div class="findbar" id="findbar" hidden>
         <input id="findInput" placeholder="在页面里找点东西…" spellcheck="false" />
         <span class="findcount" id="findCount"></span>
-        <button class="ibtn small" id="findPrev" title="上一个"><img src="/icon/back" alt="" /></button>
-        <button class="ibtn small" id="findNext" title="下一个"><img src="/icon/forward" alt="" /></button>
-        <button class="ibtn small" id="findClose" title="关闭 Esc"><img src="/icon/close" alt="" /></button>
+        <button class="ibtn small" id="findPrev" title="上一个"><img src="/icon/plain/back" alt="" /></button>
+        <button class="ibtn small" id="findNext" title="下一个"><img src="/icon/plain/forward" alt="" /></button>
+        <button class="ibtn small" id="findClose" title="关闭 Esc"><img src="/icon/plain/close" alt="" /></button>
       </div>
 
       <div class="bookmarks" id="bookmarksBar"></div>
