@@ -7,8 +7,8 @@ const ROW_H = 30
 const SEP_H = 9
 const PAD_V = 12
 const PANEL_W = 236
-// 卡片四周留出的透明边距：阴影和圆角都在这个范围里画，窗口本身不留硬边
-const PAD = 14
+// 卡片四周留出的透明边距：圆角在这里裁，边缘不会出现硬色差
+const PAD = 8
 
 let panel = null
 let handlers = null
