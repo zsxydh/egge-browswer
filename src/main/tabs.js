@@ -282,14 +282,14 @@ class TabManager {
       if (url.startsWith('eggy://')) return
       tab.error = { code, desc, url }
       tab.display = url
-      const target = `eggy://app/pages/error.html?url=${encodeURIComponent(url)}&code=${code}&desc=${encodeURIComponent(desc || '')}`
+      const target = `eggy://error/?url=${encodeURIComponent(url)}&code=${code}&desc=${encodeURIComponent(desc || '')}`
       tab.view.webContents.loadURL(target).catch(() => {})
       this.changed()
     })
 
     wc.on('render-process-gone', () => {
       tab.error = { code: -1, desc: 'render-process-gone', url: tab.url }
-      const target = `eggy://app/pages/error.html?url=${encodeURIComponent(tab.url)}&code=-1&desc=页面崩溃了`
+      const target = `eggy://error/?url=${encodeURIComponent(tab.url)}&code=-1&desc=页面崩溃了`
       tab.view.webContents.loadURL(target).catch(() => {})
       this.changed()
     })

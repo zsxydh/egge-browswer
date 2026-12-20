@@ -517,6 +517,44 @@ body.error-page {
   justify-content: center;
 }
 
+.err-mascot {
+  width: 132px;
+  height: 132px;
+  margin: 0 auto 8px;
+}
+
+/* 错误页的按钮单独写一遍，不依赖主题变量
+   （之前这里的 href 指向了 /pages.css 解析不到的位置，按钮是浏览器默认样式） */
+.err .actions .btn {
+  height: 36px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(214, 178, 40, 0.55);
+  background: #fffdf5;
+  color: #4a3f35;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(196, 150, 0, 0.14);
+  transition: transform 140ms cubic-bezier(0.22, 1.4, 0.36, 1), box-shadow 140ms ease;
+}
+
+.err .actions .btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 16px rgba(196, 150, 0, 0.22);
+}
+
+.err .actions .btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.err .actions .btn.primary {
+  border-color: #e8b423;
+  background: linear-gradient(180deg, #ffd95c 0%, #f5c518 100%);
+  color: #4a3f35;
+}
+
 /* ---------- 历史 / 下载 ---------- */
 .day {
   font-size: 11.5px;
@@ -580,6 +618,21 @@ body.error-page {
   display: block;
   height: 100%;
   background: linear-gradient(90deg, var(--primary), var(--primaryDeep));
+}
+
+/* 更新下载进度条：占满整行，带过渡 */
+.bar.up-bar {
+  width: auto;
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: rgba(245, 197, 24, 0.2);
+}
+
+.bar.up-bar > i {
+  width: 0;
+  border-radius: 999px;
+  transition: width 300ms ease;
 }
 
 /* ---------- 二级页面 ---------- */

@@ -37,14 +37,15 @@
         <div class="row">
           <div class="grow">
             <div class="name" id="upName">还没检查</div>
-            <div class="meta" id="upMeta">从 GitHub Releases 取最新版本号，需要能访问 github.com</div>
+            <div class="meta" id="upMeta">从 GitHub Releases 取最新版本号</div>
+            <div class="bar up-bar" id="upBar" hidden><i id="upFill"></i></div>
           </div>
           <button class="btn" id="openRepo">打开仓库</button>
         </div>
       </div>
       <div class="note" style="margin-top: 12px">
-        自动更新暂时没接 Electron 的 autoUpdater（要代码签名证书，Windows 上没签名会被 SmartScreen 拦）。
-        现在的方式是：仓库 push 后 GitHub Actions 自动打包，去 Releases 下新的 exe 覆盖安装，数据不会丢。
+        不做代码签名（Windows 弹蓝色 SmartScreen 提示，点「更多信息 → 仍要运行」即可）。
+        点「下载并安装」会自动挑最快的加速镜像下载安装包，下完静默覆盖安装，用户数据不丢。
       </div>
     </div>
 
@@ -91,6 +92,11 @@
   <script>
     const $ = (id) => document.getElementById(id)
     let about = {}
+    let latest = null
+
+    function mb(n) {
+      return (n / 1048576).toFixed(1) + ' MB'
+    }
 
     ;(async () => {
       about = await apiGet('about')
@@ -103,23 +109,47 @@
       $('dataPath').textContent = about.userData
     })()
 
+    let polling = null
+    function stopPolling() {
+      if (polling) clearInterval(polling)
+      polling = null
+    }
+
     $('check').addEventListener('click', async () => {
       const btn = $('check')
+      // 已经是「下载并安装」状态就直接走下载，不重复检查
+      if (btn.dataset.act === 'install' && latest && latest.asset) return startDownload()
       btn.disabled = true
+      btn.dataset.act = ''
       $('upName').textContent = '正在检查…'
       $('upMeta').textContent = ''
+      $('upBar').hidden = true
       try {
         const res = await apiPost('update/check', {})
         if (res.ok) {
-          const same = res.latest === about.app
-          $('upName').textContent = same ? '已经是最新版 ' + res.latest : '发现新版本 ' + res.latest
-          $('upMeta').textContent = res.publishedAt ? '发布于 ' + fmtDate(Date.parse(res.publishedAt)) : ''
+          latest = res
+          const same = res.latest === (res.current || about.app)
+          if (same) {
+            $('upName').textContent = '已经是最新版 ' + res.latest
+            $('upMeta').textContent = res.publishedAt ? '发布于 ' + fmtDate(Date.parse(res.publishedAt)) : ''
+            btn.textContent = '检查更新'
+          } else if (res.asset) {
+            $('upName').textContent = '发现新版本 ' + res.latest
+            $('upMeta').textContent =
+              (res.asset.name || '') + (res.asset.size ? ' · ' + mb(res.asset.size) : '') + ' · 走加速镜像'
+            btn.textContent = '下载并安装'
+            btn.dataset.act = 'install'
+          } else {
+            $('upName').textContent = '发现新版本 ' + res.latest + '，但没找到安装包'
+            $('upMeta').textContent = '可能是 Actions 只产出了 artifact，去仓库的 Release 页面看看'
+          }
         } else if (res.reason === 'no-release') {
           $('upName').textContent = '还没有发布版本'
           $('upMeta').textContent = '去仓库的 Actions 里跑一次带 tag 的构建就会出 Release'
         } else {
           $('upName').textContent = '检查失败'
-          $('upMeta').textContent = (res.reason === 'timeout' ? '请求超时' : res.reason) + '，可能是网络连不上 GitHub'
+          $('upMeta').textContent =
+            (res.reason === 'timeout' ? '请求超时' : res.reason) + '，可能是网络连不上 GitHub'
         }
       } catch (e) {
         $('upName').textContent = '检查失败'
@@ -128,6 +158,53 @@
         btn.disabled = false
       }
     })
+
+    // 下载 → 轮询进度 → 装
+    async function startDownload() {
+      const btn = $('check')
+      btn.dataset.act = ''
+      btn.disabled = true
+      $('upName').textContent = '正在下载 ' + latest.latest + '…'
+      $('upMeta').textContent = '正在挑镜像'
+      $('upBar').hidden = false
+      $('upFill').style.width = '0%'
+
+      apiPost('update/download', { url: latest.asset.url, version: latest.latest }).catch(() => {})
+
+      let lastPct = -1
+      polling = setInterval(async () => {
+        let p = null
+        try {
+          p = await apiGet('update/progress')
+        } catch {
+          return
+        }
+        if (!p) return
+        if (p.status === 'downloading') {
+          const total = p.total || (latest.asset && latest.asset.size) || 0
+          const pct = total ? Math.min(100, Math.round((p.received / total) * 100)) : 0
+          if (pct !== lastPct) {
+            lastPct = pct
+            $('upFill').style.width = pct + '%'
+          }
+          $('upMeta').textContent =
+            (p.mirror || '下载中') + ' · ' + mb(p.received) + (total ? ' / ' + mb(total) + ' · ' + pct + '%' : '')
+        } else if (p.status === 'done') {
+          stopPolling()
+          $('upFill').style.width = '100%'
+          $('upName').textContent = '下载完成，正在安装…'
+          $('upMeta').textContent = '程序会自己退出，安装完成后重新打开就行'
+          await apiPost('update/install', { file: p.file }).catch(() => {})
+        } else if (p.status === 'error') {
+          stopPolling()
+          btn.disabled = false
+          btn.dataset.act = 'install'
+          btn.textContent = '重试下载'
+          $('upName').textContent = '下载失败'
+          $('upMeta').textContent = p.error || '所有镜像都不通'
+        }
+      }, 600)
+    }
 
     $('openRepo').addEventListener('click', () => {
       apiPost('window/openExternal', { url: about.repo || 'https://github.com/zsxydh/egge-browswer' })

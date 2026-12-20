@@ -112,7 +112,7 @@ async function boot() {
           if (process.env.EGGY_EXEC) {
             try {
               await wc.executeJavaScript(process.env.EGGY_EXEC)
-              await new Promise((r) => setTimeout(r, 350))
+              await new Promise((r) => setTimeout(r, Number(process.env.EGGY_WAIT || 350)))
             } catch (e) {
               console.log('[exec]', e.message)
             }
