@@ -42,8 +42,8 @@
     "fast": "140ms"
   },
   "home": {
-    "mascot": "egg-a",
-    "list": ["egg-a", "egg-b", "egg-c", "egg-d"]
+    "mascot": "egg-d",
+    "list": ["egg-a", "egg-b", "egg-c", "egg-d", "egg-e"]
   },
   "search": {
     "engine": "baidu",
