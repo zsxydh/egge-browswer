@@ -22,4 +22,19 @@
 跑脚本，再把 id 加进 `theme/theme.json` 的 `home.list`。
 
 动画在 `src/renderer/pages/pages.css`：`mascotIn`（入场：掉下来压扁弹两下）、
-`mascotIdle`（待机浮动）、`mascotWiggle`（悬停抖动）、`mascotOut`（离场：跳起缩小旋转消失）。
+`mascotIdle`（待机浮动）、`mascotWiggle`（悬停抖动）、`mascotOut`（离场：跳起缩小旋转消失）、
+`mascotAct`（点击：压扁→弹起→回弹）+ `sparkOut`（点击冒星星）+ `sayPop`（说话气泡）。
+
+## 想上真动画（序列帧）
+
+不用改代码：把帧图按这个结构丢进去就会自动播——
+
+```
+assets/mascot/anim/<id>/0.png
+assets/mascot/anim/<id>/1.png
+assets/mascot/anim/<id>/2.png   …（按数字顺序，最多读 40 张）
+```
+
+`<id>` 对应 `egg-a` ~ `egg-e`。`pages.js` 的 `initMascot()` 启动时会探测
+`/asset/mascot/anim/<id>/0.png` 起是否连续存在，点蛋仔时优先播这套帧，
+播完自动切回静态图；没有帧图就走 CSS 动作那套。帧建议 256×256 透明底、14fps 左右。

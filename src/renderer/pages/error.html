@@ -8,7 +8,7 @@
 <body class="error-page">
   <div class="err">
     <div class="mascot err-mascot" id="mascot">
-      <img id="mascotImg" src="/asset/mascot/egg-a.png" alt="" />
+      <img id="mascotImg" src="/asset/mascot/egg-d.png" alt="" />
     </div>
     <h1 id="title">这个页面蛋仔滚丢了</h1>
     <p id="desc">检查一下网址，或者换个地方逛逛</p>
@@ -49,19 +49,9 @@
           if (theme.copy.errorHome) document.getElementById('home').textContent = theme.copy.errorHome
         }
         // 和主页用同一只蛋仔（设置 → 主题与外观 → 主页蛋仔）
-        const mascotId = (theme.home && theme.home.mascot) || 'egg-a'
-        const img = document.getElementById('mascotImg')
-        img.src = '/asset/mascot/' + mascotId + '.png'
-        const box = document.getElementById('mascot')
-        box.addEventListener('click', () => {
-          box.classList.add('bye')
-          setTimeout(() => {
-            box.classList.remove('bye')
-            img.style.animation = 'none'
-            void img.offsetWidth
-            img.style.animation = ''
-          }, 420)
-        })
+        const mascotId = (theme.home && theme.home.mascot) || 'egg-d'
+        document.getElementById('mascotImg').src = '/asset/mascot/' + mascotId + '.png'
+        initMascot(mascotId)
       } catch (e) {}
     })()
   </script>

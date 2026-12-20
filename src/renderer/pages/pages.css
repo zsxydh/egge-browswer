@@ -318,6 +318,160 @@ body.newtab {
   animation-play-state: paused;
 }
 
+/* 悬停：微微抬起，和下面板块一个手感 */
+.mascot {
+  position: relative;
+  transition: transform 220ms cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.mascot:hover {
+  animation: none;
+  transform: translateY(-9px) scale(1.04);
+}
+
+.mascot:hover img {
+  filter: drop-shadow(0 18px 26px rgba(196, 150, 0, 0.3));
+}
+
+/* 点击动作：压一下→弹起→回弹 */
+.mascot.act {
+  animation: mascotAct 720ms cubic-bezier(0.3, 0.9, 0.3, 1) both;
+}
+
+@keyframes mascotAct {
+  0% {
+    transform: translateY(0) scale(1) rotate(0);
+  }
+  14% {
+    transform: translateY(3px) scale(1.09, 0.9) rotate(-2deg);
+  }
+  40% {
+    transform: translateY(-30px) scale(0.94, 1.08) rotate(-7deg);
+  }
+  58% {
+    transform: translateY(-8px) scale(1.05, 0.95) rotate(6deg);
+  }
+  74% {
+    transform: translateY(-2px) scale(0.99, 1.02) rotate(-3deg);
+  }
+  88% {
+    transform: translateY(-1px) scale(1.01, 0.99) rotate(1deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* 说话气泡 */
+.mascot-say {
+  position: absolute;
+  bottom: calc(100% - 6px);
+  left: 50%;
+  transform: translate(-50%, 8px) scale(0.86);
+  opacity: 0;
+  pointer-events: none;
+  padding: 7px 13px;
+  border-radius: 16px;
+  background: #fffdf5;
+  border: 1px solid rgba(230, 200, 120, 0.7);
+  box-shadow: 0 8px 20px rgba(196, 150, 0, 0.2);
+  color: #4a3f35;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mascot-say::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin-left: -4px;
+  background: #fffdf5;
+  border-right: 1px solid rgba(230, 200, 120, 0.7);
+  border-bottom: 1px solid rgba(230, 200, 120, 0.7);
+  transform: rotate(45deg);
+}
+
+.mascot-say.on {
+  animation: sayPop 1.8s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+/* 蛋仔贴近页面顶端时，气泡翻到下边，别被裁掉 */
+.mascot-say.below {
+  bottom: auto;
+  top: calc(100% - 8px);
+}
+
+.mascot-say.below::after {
+  bottom: auto;
+  top: -5px;
+  border: 0;
+  border-left: 1px solid rgba(230, 200, 120, 0.7);
+  border-top: 1px solid rgba(230, 200, 120, 0.7);
+  border-right: 0;
+  border-bottom: 0;
+}
+
+@keyframes sayPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.8);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(-50%, -4px) scale(1.04);
+  }
+  24% {
+    transform: translate(-50%, 0) scale(1);
+  }
+  82% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -6px) scale(0.96);
+  }
+}
+
+/* 点击时的星星 */
+.sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sparkles i {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #fff6cc, #ffc94a);
+  opacity: 0;
+}
+
+.mascot.act .sparkles i {
+  animation: sparkOut 720ms ease-out both;
+}
+
+@keyframes sparkOut {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) scale(1.15);
+  }
+}
+
 .mascot:hover img {
   animation: mascotWiggle 620ms ease both;
 }

@@ -372,6 +372,108 @@ const UI = (() => {
 
 window.ui = UI
 
+/* ---------- 蛋仔：悬停上抬 + 点击动作 ---------- */
+// 有序列帧（assets/mascot/anim/<id>/0.png 起）就自动播帧，
+// 没有就用 CSS 动作 + 星星 + 说话气泡，先能用起来
+const MASCOT_LINES = [
+  '嗨！今天也来逛逛？',
+  '我在这儿，页面就在～',
+  '点点我，我会跳的！',
+  '要不要去蛋仔岛看看？',
+  '别急，慢慢来～',
+  '我在充电，等我一下',
+  '找到想去的网站了吗？'
+]
+
+function playFrames(img, frames, fps = 14, done) {
+  let i = 0
+  const step = 1000 / fps
+  const tick = () => {
+    img.src = frames[i]
+    i += 1
+    if (i < frames.length) setTimeout(tick, step)
+    else if (done) done()
+  }
+  tick()
+}
+
+window.initMascot = function (mascotId) {
+  const box = document.getElementById('mascot')
+  const img = document.getElementById('mascotImg')
+  if (!box || !img) return
+  const id = mascotId || 'egg-a'
+
+  // 气泡
+  let say = box.querySelector('.mascot-say')
+  if (!say) {
+    say = document.createElement('div')
+    say.className = 'mascot-say'
+    box.appendChild(say)
+  }
+  // 星星
+  let sparks = box.querySelector('.sparkles')
+  if (!sparks) {
+    sparks = document.createElement('div')
+    sparks.className = 'sparkles'
+    for (let i = 0; i < 7; i++) {
+      const s = document.createElement('i')
+      const ang = (-140 + i * 26) * (Math.PI / 180)
+      const r = 46 + (i % 3) * 14
+      s.style.left = '50%'
+      s.style.top = '46%'
+      s.style.setProperty('--tx', Math.cos(ang) * r + 'px')
+      s.style.setProperty('--ty', Math.sin(ang) * r + 'px')
+      s.style.animationDelay = i * 24 + 'ms'
+      sparks.appendChild(s)
+    }
+    box.appendChild(sparks)
+  }
+
+  // 看看有没有序列帧
+  let frames = null
+  let probe = 0
+  const tryFrame = () => {
+    const url = '/asset/mascot/anim/' + id + '/' + probe + '.png'
+    const t = new Image()
+    t.onload = () => {
+      frames = (frames || []).concat([url])
+      probe += 1
+      if (probe < 40) tryFrame()
+    }
+    t.onerror = () => {}
+    t.src = url
+  }
+  tryFrame()
+
+  let busy = false
+  box.addEventListener('click', () => {
+    if (busy) return
+    busy = true
+    box.classList.add('act')
+    say.textContent = MASCOT_LINES[Math.floor(Math.random() * MASCOT_LINES.length)]
+    // 贴近页面顶端时气泡翻到下面
+    const boxTop = box.getBoundingClientRect().top
+    say.classList.toggle('below', boxTop < 52)
+    say.classList.remove('on')
+    void say.offsetWidth
+    say.classList.add('on')
+
+    if (frames && frames.length > 2) {
+      const idle = img.getAttribute('src')
+      img.style.animation = 'none'
+      playFrames(img, frames, 14, () => {
+        img.src = idle
+        img.style.animation = ''
+      })
+    }
+
+    setTimeout(() => {
+      box.classList.remove('act')
+      busy = false
+    }, 760)
+  })
+}
+
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => UI.enhanceAll())
 } else {

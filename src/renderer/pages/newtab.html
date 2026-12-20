@@ -8,7 +8,7 @@
 <body class="newtab">
   <div class="nt">
     <div class="mascot" id="mascot" title="点我一下">
-      <img id="mascotImg" src="/asset/mascot/egg-a.png" alt="" />
+      <img id="mascotImg" src="/asset/mascot/egg-d.png" alt="" />
     </div>
     <h1 id="ntTitle">今天想去哪儿逛逛？</h1>
 
@@ -79,17 +79,6 @@
       }
     }
 
-    // 点蛋仔：重新播一遍入场 + 抖一抖
-    const mascot = document.getElementById('mascot')
-    if (mascot) {
-      mascot.addEventListener('click', () => {
-        const img = document.getElementById('mascotImg')
-        img.style.animation = 'none'
-        void img.offsetWidth
-        img.style.animation = ''
-      })
-    }
-
     q.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') go(q.value)
       if (e.key === 'Escape') q.blur()
@@ -118,8 +107,9 @@
           if (theme.copy.newtabTitle) document.getElementById('ntTitle').textContent = theme.copy.newtabTitle
           if (theme.copy.searchPlaceholder) q.placeholder = theme.copy.searchPlaceholder
         }
-        const mascotId = (theme.home && theme.home.mascot) || 'egg-a'
+        const mascotId = (theme.home && theme.home.mascot) || 'egg-d'
         document.getElementById('mascotImg').src = '/asset/mascot/' + mascotId + '.png'
+        initMascot(mascotId)
       } catch (err) {}
       q.focus()
     })()
