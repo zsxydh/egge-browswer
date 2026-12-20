@@ -1,7 +1,7 @@
-{
+﻿{
   "name": "eggy",
   "productName": "Eggy",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Eggy Browser - a Chromium shell you can restyle",
   "main": "src/main/index.js",
   "author": "zhangky12378",
@@ -20,3 +20,4 @@
     "electron-builder": "^26.18.0"
   }
 }
+
