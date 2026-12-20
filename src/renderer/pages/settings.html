@@ -79,6 +79,32 @@
     </div>
 
     <div class="section">
+      <h2>省电</h2>
+      <div class="card">
+        <div class="row">
+          <div class="grow">
+            <div class="name">标签自动休眠</div>
+            <div class="meta">非活动标签待够时间就卸掉渲染进程，切回来自动重新加载</div>
+          </div>
+          <button class="switch" id="swSleep"></button>
+        </div>
+        <div class="row">
+          <div class="grow">
+            <div class="name">休眠等待时间</div>
+            <div class="meta">播着声音的标签不会休眠</div>
+          </div>
+          <select class="field" id="sleepMinutes" style="width: 130px">
+            <option value="1">1 分钟</option>
+            <option value="5">5 分钟</option>
+            <option value="15">15 分钟</option>
+            <option value="30">30 分钟</option>
+            <option value="0">从不休眠</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
       <h2>账户与同步</h2>
       <div class="card">
         <div class="row">
@@ -139,6 +165,8 @@
       bindSwitch('swBookmarks', 'showBookmarksBar')
       bindSwitch('swExtensions', 'enableExtensions')
       bindSwitch('swRestore', 'restoreTabs')
+      bindSwitch('swSleep', 'sleepTabs')
+      $('sleepMinutes').value = String(settings.sleepMinutes === 0 ? 0 : settings.sleepMinutes || 5)
       await loadAccount()
     })()
 
@@ -153,7 +181,9 @@
         homepage: $('homepage').value.trim() || 'eggy://newtab',
         showBookmarksBar: !!settings.showBookmarksBar,
         enableExtensions: !!settings.enableExtensions,
-        restoreTabs: !!settings.restoreTabs
+        restoreTabs: !!settings.restoreTabs,
+        sleepTabs: !!settings.sleepTabs,
+        sleepMinutes: Number($('sleepMinutes').value)
       })
       const btn = $('save')
       btn.textContent = '已保存'

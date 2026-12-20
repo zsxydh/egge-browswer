@@ -8,6 +8,8 @@ const DEFAULTS = {
   showBookmarksBar: true,
   restoreTabs: true,
   enableExtensions: true,
+  sleepTabs: true,
+  sleepMinutes: 5,
   window: { width: 1280, height: 820, x: null, y: null, maximized: false }
 }
 

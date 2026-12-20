@@ -109,8 +109,11 @@ const ACTIONS = {
     if (w) w.webContents.toggleDevTools()
   },
   'page.find': (p) => {
+    const tabs = win.getTabs()
     const tab = activeTab()
-    if (!tab || !p) return null
+    if (!tab || !p || !tabs) return null
+    if (!tab.view) tabs.wake(tab)
+    if (!tab.view) return null
     ensureFindListener(tab.view.webContents)
     return tab.view.webContents.findInPage(p.text, {
       forward: p.forward !== false,
@@ -119,11 +122,14 @@ const ACTIONS = {
   },
   'page.findStop': () => {
     const tab = activeTab()
-    if (tab) tab.view.webContents.stopFindInPage('clearSelection')
+    if (tab && tab.view) tab.view.webContents.stopFindInPage('clearSelection')
   },
   'page.zoom': (p) => {
+    const tabs = win.getTabs()
     const tab = activeTab()
     if (!tab) return
+    if (!tab.view && tabs) tabs.wake(tab)
+    if (!tab.view) return
     const wc = tab.view.webContents
     if (p && p.reset) wc.setZoomLevel(0)
     else {
@@ -133,11 +139,11 @@ const ACTIONS = {
   },
   'page.devtools': () => {
     const tab = activeTab()
-    if (tab) tab.view.webContents.toggleDevTools()
+    if (tab && tab.view) tab.view.webContents.toggleDevTools()
   },
   'page.print': () => {
     const tab = activeTab()
-    if (tab) tab.view.webContents.print({})
+    if (tab && tab.view) tab.view.webContents.print({})
   },
   'page.copy': (p) => {
     if (p && p.text) clipboard.writeText(p.text)

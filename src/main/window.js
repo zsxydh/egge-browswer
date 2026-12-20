@@ -272,7 +272,7 @@ function reloadAllUi() {
     } catch {}
     if (!rec.tabs) continue
     for (const t of rec.tabs.tabs) {
-      if (t && t.url && t.url.startsWith('eggy://')) {
+      if (t && t.view && t.url && t.url.startsWith('eggy://')) {
         try {
           t.view.webContents.reload()
         } catch {}

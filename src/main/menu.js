@@ -12,6 +12,7 @@ function clip(win) {
 /* ---------------- 页面右键 ---------------- */
 
 function buildPageContextMenu(tab, params) {
+  if (!tab || !tab.view) return
   const win = W().getMainWindow()
   const wc = tab.view.webContents
   const tabs = W().getTabs()
@@ -132,7 +133,7 @@ function appMenuSpec() {
   sep()
   add({ label: '开发者工具', accel: 'F12', icon: '/icon/terminal' }, () => {
     const tab = tabs && tabs.active
-    if (tab) tab.view.webContents.toggleDevTools()
+    if (tab && tab.view) tab.view.webContents.toggleDevTools()
   })
   add({ label: '刷新图标资源', icon: '/icon/reload' }, () => {
     require('./icons').refresh()

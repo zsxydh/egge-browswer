@@ -172,7 +172,8 @@ function renderTabs(tabs, activeId) {
     }
     node.classList.toggle('active', t.id === activeId)
     node.classList.toggle('loading', !!t.loading)
-    node.title = t.title || ''
+    node.classList.toggle('zzz', !!t.sleeping)
+    node.title = (t.sleeping ? '（休眠中，点一下唤醒）' : '') + (t.title || '')
 
     const fav = node.querySelector('.tab-fav')
     const src = t.favicon || '/icon/logo'

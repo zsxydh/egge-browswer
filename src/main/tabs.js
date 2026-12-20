@@ -53,19 +53,12 @@ class TabManager {
     this.quitting = false
     this.radiusSupport = typeof WebContentsView.prototype.setBorderRadius === 'function'
     this.inset = this.radiusSupport ? 4 : 8
+    // 标签休眠：非活动标签待够时间就卸掉 WebContentsView，只留元数据，切回来再重建
+    this.sleepTimer = setInterval(() => this.reap(), 20000)
+    if (this.sleepTimer.unref) this.sleepTimer.unref()
   }
 
-  find(id) {
-    const target = id === undefined || id === null ? this.activeId : id
-    return this.tabs.find((t) => t.id === target) || null
-  }
-
-  get active() {
-    return this.find(this.activeId)
-  }
-
-  create(opts = {}) {
-    const url = opts.url || 'eggy://newtab'
+  newView() {
     const view = new WebContentsView({
       webPreferences: {
         partition: this.partition,
@@ -84,6 +77,32 @@ class TabManager {
         view.setBorderRadius(this.inset ? 12 : 0)
       } catch {}
     }
+    return view
+  }
+
+  sleepPolicy() {
+    if (process.env.EGGY_SLEEP_MIN) {
+      const m = Number(process.env.EGGY_SLEEP_MIN)
+      if (Number.isFinite(m)) return m // 调试用：直接指定分钟数
+    }
+    if (getSetting('sleepTabs') === false) return 0
+    const n = Number(getSetting('sleepMinutes'))
+    if (!Number.isFinite(n) || n < 0) return 5
+    return n // 0 = 永不休眠
+  }
+
+  find(id) {
+    const target = id === undefined || id === null ? this.activeId : id
+    return this.tabs.find((t) => t.id === target) || null
+  }
+
+  get active() {
+    return this.find(this.activeId)
+  }
+
+  create(opts = {}) {
+    const url = opts.url || 'eggy://newtab'
+    const view = this.newView()
 
     const tab = {
       id: ++seq,
@@ -96,7 +115,10 @@ class TabManager {
       canGoBack: false,
       canGoForward: false,
       isInternal: url.startsWith('eggy://'),
-      error: null
+      error: null,
+      hibernated: false,
+      scrollY: 0,
+      lastActiveAt: Date.now()
     }
 
     this.tabs.push(tab)
@@ -121,19 +143,23 @@ class TabManager {
   activate(id) {
     const tab = this.find(id)
     if (!tab) return
+    if (tab.hibernated) this.wake(tab)
     const prev = this.active
-    if (prev && prev.id !== tab.id) {
+    if (prev && prev.id !== tab.id && prev.view) {
       try {
         this.win.contentView.removeChildView(prev.view)
       } catch {}
     }
     this.activeId = tab.id
+    tab.lastActiveAt = Date.now()
     try {
-      this.win.contentView.addChildView(tab.view)
+      if (tab.view) this.win.contentView.addChildView(tab.view)
     } catch {}
-    tab.view.setBounds(this.bounds)
     try {
-      tab.view.webContents.focus()
+      if (tab.view) tab.view.setBounds(this.bounds)
+    } catch {}
+    try {
+      if (tab.view) tab.view.webContents.focus()
     } catch {}
     this.changed()
   }
@@ -143,12 +169,15 @@ class TabManager {
     const idx = this.tabs.findIndex((t) => t.id === target)
     if (idx < 0) return
     const tab = this.tabs[idx]
-    try {
-      this.win.contentView.removeChildView(tab.view)
-    } catch {}
-    try {
-      tab.view.webContents.close()
-    } catch {}
+    if (tab.view) {
+      try {
+        this.win.contentView.removeChildView(tab.view)
+      } catch {}
+      try {
+        tab.view.webContents.close()
+      } catch {}
+    }
+    tab.view = null
     this.tabs.splice(idx, 1)
 
     if (this.activeId === tab.id) {
@@ -176,7 +205,7 @@ class TabManager {
   layout(bounds) {
     this.bounds = bounds
     const tab = this.active
-    if (tab) {
+    if (tab && tab.view) {
       try {
         tab.view.setBounds(bounds)
       } catch {}
@@ -189,6 +218,12 @@ class TabManager {
     const url = toUrl(input)
     if (!url) return
     tab.error = null
+    if (tab.hibernated) {
+      tab.url = url
+      tab.display = displayUrl(url)
+      this.wake(tab, url)
+      return
+    }
     tab.view.webContents.loadURL(url).catch((e) => {
       console.error('[tab] loadURL failed', url, e && e.message)
     })
@@ -196,27 +231,125 @@ class TabManager {
 
   back(tabId) {
     const tab = this.find(tabId)
-    if (tab) tab.view.webContents.navigationHistory.goBack()
+    if (!tab || (!tab.view && !tab.hibernated)) return
+    if (tab.hibernated) return this.wake(tab)
+    tab.view.webContents.navigationHistory.goBack()
   }
 
   forward(tabId) {
     const tab = this.find(tabId)
-    if (tab) tab.view.webContents.navigationHistory.goForward()
+    if (!tab || (!tab.view && !tab.hibernated)) return
+    if (tab.hibernated) return this.wake(tab)
+    tab.view.webContents.navigationHistory.goForward()
   }
 
   reload(tabId, ignoreCache = false) {
     const tab = this.find(tabId)
     if (!tab) return
+    if (tab.hibernated) return this.wake(tab)
+    if (!tab.view) return
     if (ignoreCache) tab.view.webContents.reloadIgnoringCache()
     else tab.view.webContents.reload()
   }
 
   stop(tabId) {
     const tab = this.find(tabId)
-    if (tab) tab.view.webContents.stop()
+    if (tab && tab.view) tab.view.webContents.stop()
+  }
+
+  // 唤醒：重建 WebContentsView 并回到原地址（顺带还原滚动位置）
+  wake(tab, url) {
+    if (!tab) return
+    const target = url || tab.url
+    tab.hibernated = false
+    tab.loading = true
+    tab.lastActiveAt = Date.now()
+    tab.view = this.newView()
+    this.bind(tab)
+    const y = Math.round(tab.scrollY || 0)
+    tab.scrollY = 0
+    if (y > 0) {
+      tab.view.webContents.once('did-finish-load', () => {
+        const v = tab.view
+        if (!v) return
+        v.webContents.executeJavaScript('window.scrollTo(0,' + y + ')').catch(() => {})
+      })
+    }
+    tab.view.webContents.loadURL(target).catch((e) => {
+      console.error('[tab] wake failed', target, e && e.message)
+    })
+    if (tab.id === this.activeId) {
+      try {
+        this.win.contentView.addChildView(tab.view)
+      } catch {}
+      try {
+        tab.view.setBounds(this.bounds)
+      } catch {}
+    }
+    console.log('[sleep] woke', tab.id, target)
+    this.changed()
+  }
+
+  // 休眠：卸掉视图释放整个渲染进程，只留 url/标题/图标/滚动位置
+  async discard(tab) {
+    if (!tab || tab.hibernated || !tab.view) return false
+    if (tab.id === this.activeId) return false
+    const wc = tab.view.webContents
+    try {
+      if (typeof wc.isCurrentlyAudible === 'function' && wc.isCurrentlyAudible()) return false
+    } catch {}
+    if (tab.loading) return false
+    let y = 0
+    try {
+      y = await wc.executeJavaScript('window.scrollY')
+    } catch {}
+    const url = (() => {
+      try {
+        return wc.getURL() || tab.url
+      } catch {
+        return tab.url
+      }
+    })()
+    tab.url = url
+    tab.display = displayUrl(url)
+    tab.scrollY = Number(y) || 0
+    try {
+      this.win.contentView.removeChildView(tab.view)
+    } catch {}
+    try {
+      wc.close()
+    } catch {}
+    tab.view = null
+    tab.hibernated = true
+    tab.loading = false
+    tab.canGoBack = false
+    tab.canGoForward = false
+    console.log('[sleep]', tab.id, url)
+    this.changed()
+    return true
+  }
+
+  reap() {
+    const mins = this.sleepPolicy()
+    if (!mins) return
+    const limit = mins * 60 * 1000
+    const now = Date.now()
+    for (const tab of [...this.tabs]) {
+      if (tab.id === this.activeId || tab.hibernated || !tab.view) continue
+      if (!tab.url || tab.url.startsWith('eggy://')) continue
+      if (now - (tab.lastActiveAt || 0) < limit) continue
+      this.discard(tab).catch(() => {})
+    }
   }
 
   updateNav(tab) {
+    if (!tab || !tab.view) {
+      if (tab) {
+        tab.canGoBack = false
+        tab.canGoForward = false
+      }
+      return
+    }
     const wc = tab.view.webContents
     const nh = wc.navigationHistory
     try {
@@ -283,14 +416,14 @@ class TabManager {
       tab.error = { code, desc, url }
       tab.display = url
       const target = `eggy://error/?url=${encodeURIComponent(url)}&code=${code}&desc=${encodeURIComponent(desc || '')}`
-      tab.view.webContents.loadURL(target).catch(() => {})
+      if (tab.view) tab.view.webContents.loadURL(target).catch(() => {})
       this.changed()
     })
 
     wc.on('render-process-gone', () => {
       tab.error = { code: -1, desc: 'render-process-gone', url: tab.url }
       const target = `eggy://error/?url=${encodeURIComponent(tab.url)}&code=-1&desc=页面崩溃了`
-      tab.view.webContents.loadURL(target).catch(() => {})
+      if (tab.view) tab.view.webContents.loadURL(target).catch(() => {})
       this.changed()
     })
 
@@ -325,6 +458,7 @@ class TabManager {
       loading: t.loading,
       canGoBack: t.canGoBack,
       canGoForward: t.canGoForward,
+      sleeping: !!t.hibernated,
       isActive: t.id === this.activeId
     }))
   }
